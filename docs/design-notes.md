@@ -9,6 +9,6 @@
 - `packages/shared/src/` holds schemas, types and constants used by multiple apps. Keep credentials and server configuration out of this package.
 - `infra/` holds local Compose configuration and future Dockerfiles and Nginx configuration. CI workflows belong in `.github/workflows/`.
 
-## Starting with authentication
+## Authentication
 
-Create `routes.ts`, `service.ts` and `repository.ts` under `apps/api/src/modules/auth/` as needed. Keep HTTP handling in routes, password and session logic in the service, and Kysely queries in the repository. The users table is available. Add a sessions migration if using PostgreSQL-backed sessions.
+The auth module keeps HTTP handling in routes.ts and PostgreSQL account queries, Argon2id verification and Redis session management in service.ts. Session identity is global. Workspace routes must separately authorize membership.

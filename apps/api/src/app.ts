@@ -1,7 +1,9 @@
+import { authRoutes, type AuthOptions } from './modules/auth/routes.ts'
 import Fastify from 'fastify'
 
-export function buildApp(checkDependencies: () => Promise<void>, logger = true) {
+export function buildApp(checkDependencies: () => Promise<void>, logger = true, auth?: AuthOptions) {
   const app = Fastify({ logger })
+  if (auth) app.register(authRoutes, { ...auth, prefix: '/v1/auth' })
 
   const health = async () => ({ status: 'ok' })
   app.get('/healthz', health)

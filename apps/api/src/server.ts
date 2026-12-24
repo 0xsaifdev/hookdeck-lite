@@ -17,7 +17,7 @@ const redis = new Redis(config.REDIS_URL, {
 })
 const app = buildApp(async () => {
   await Promise.all([sql`select 1`.execute(db), redis.ping()])
-})
+}, true, { db, redis, secure: process.env.NODE_ENV !== 'development' })
 
 redis.on('error', err => app.log.warn({ err }, 'Redis connection failed'))
 app.addHook('onClose', async () => {

@@ -23,10 +23,8 @@ The example credentials are for local development only. Adjust `apps/api/.env` f
 
 Run `pnpm typecheck`, `pnpm test` and `pnpm build` from the repository root. Use `pnpm start` to run the compiled API. Stop the local services with `pnpm services:down`. PostgreSQL data persists in a named volume.
 
-## Database migrations
+## Developer guides
 
-Run `pnpm db:migrate` to apply pending migrations using DATABASE_URL from the environment or apps/api/.env. Run `pnpm db:rollback` to reverse one migration. Rolling back a table creation drops that table and its data.
-
-The [Kysely schema](apps/api/src/db/schema.ts) mirrors the [PostgreSQL migrations](apps/api/src/db/migrations/). Add new numbered migrations for future changes. PostgreSQL maintains updated_at through triggers.
-
-Set TEST_DATABASE_URL to a PostgreSQL test database and run `pnpm test` to include the migration integration test. It creates and removes a temporary schema and requires permission to create schemas. Without this variable the database test is skipped.
+- [Database migrations](docs/migrations.md) covers the ten tables, applying changes, inspecting migration history, testing constraints and reversing changes.
+- [Authentication API](docs/api.md#authentication) describes the four endpoints and session rules. Follow the [curl walkthrough](docs/api.md#try-authentication-locally) to create an account, sign in, check the session and verify logout.
+- [Integration tests](docs/api.md#automated-authentication-test) explains how to run both suites. Without TEST_DATABASE_URL and TEST_REDIS_URL, the database and authentication suites are skipped.
