@@ -1,0 +1,217 @@
+// HOOKDECK LITE - DATABASE DESIGN
+// PostgreSQL | Kysely
+
+// 1. AUTHENTICATION & WORKSPACE MANAGEMENT
+
+users [icon: user, color: blue] {
+  id uuid pk
+  name text
+  email text unique
+  password_hash text
+  created_at timestamptz
+  updated_at timestamptz
+
+  // UNIQUE INDEX: lower(email)
+}
+
+workspaces [icon: workflow, color: blue] {
+  id uuid pk
+  name text
+  retention_days integer // default 30
+  metadata_retention_days integer // default 90
+  created_by uuid
+  created_at timestamptz
+  updated_at timestamptz
+
+  // INDEX: (created_by)
+  // CHECK: retention_days > 0
+  // CHECK: metadata_retention_days >= retention_days
+}
+
+memberships [icon: user-check, color: blue] {
+  workspace_id uuid pk
+  user_id uuid pk
+  role text // owner | member
+  created_at timestamptz
+  updated_at timestamptz
+
+  // COMPOSITE PK: (workspace_id, user_id)
+  // INDEX: (user_id, workspace_id)
+  // CHECK: role IN (owner, member)
+}
+
+api_keys [icon: key, color: blue] {
+  id uuid pk
+  workspace_id uuid
+  name text
+  key_prefix text
+  key_hash text unique
+  created_by uuid
+  last_used_at timestamptz // nullable
+  expires_at timestamptz // nullable
+  revoked_at timestamptz // nullable
+  created_at timestamptz
+
+  // UNIQUE INDEX: (key_hash)
+  // INDEX: (workspace_id, created_at DESC)
+  // INDEX: (created_by)
+}
+
+// 2. WEBHOOK CONFIGURATION
+
+sources [icon: link, color: green] {
+  id uuid pk
+  workspace_id uuid
+  name text
+  secret_encrypted bytea
+  previous_secret_encrypted bytea // nullable
+  previous_secret_expires_at timestamptz // nullable
+  secret_rotated_at timestamptz // nullable
+  enabled boolean // default true
+  created_at timestamptz
+  updated_at timestamptz
+  deleted_at timestamptz // nullable, soft delete
+
+  // UNIQUE: (workspace_id, id)
+  // INDEX: (workspace_id, created_at DESC)
+  // PARTIAL INDEX: (workspace_id) WHERE deleted_at IS NULL
+}
+
+destinations [icon: plane, color: green] {
+  id uuid pk
+  workspace_id uuid
+  name text
+  url text
+  timeout_ms integer // default 10000
+  max_attempts integer // default 8
+  paused boolean // default false
+  created_at timestamptz
+  updated_at timestamptz
+  deleted_at timestamptz // nullable, soft delete
+
+  // UNIQUE: (workspace_id, id)
+  // INDEX: (workspace_id, created_at DESC)
+  // PARTIAL INDEX: (workspace_id) WHERE deleted_at IS NULL
+  // CHECK: timeout_ms > 0
+  // CHECK: max_attempts > 0
+}
+
+source_destinations [icon: interconnect, color: green] {
+  workspace_id uuid pk
+  source_id uuid pk
+  destination_id uuid pk
+  created_at timestamptz
+
+  // COMPOSITE PK: (workspace_id, source_id, destination_id)
+  // INDEX: (workspace_id, destination_id, source_id)
+  // COMPOSITE FK: (workspace_id, source_id) REFERENCES sources(workspace_id, id)
+  // COMPOSITE FK: (workspace_id, destination_id) REFERENCES destinations(workspace_id, id)
+}
+
+// 3. WEBHOOK INGESTION
+
+events [icon: tent, color: orange] {
+  id uuid pk
+  workspace_id uuid
+  source_id uuid
+  sender_event_id text // nullable, external provider ID
+  headers jsonb // nullable after retention
+  body bytea // nullable after retention
+  content_type text // nullable
+  payload_size_bytes integer
+  status text // aggregate event status
+  received_at timestamptz
+  updated_at timestamptz
+  payload_deleted_at timestamptz // nullable
+
+  // STATUS: received | queued | delivering | retrying | delivered | partially_delivered | dead
+  // UNIQUE: (workspace_id, id)
+  // UNIQUE PARTIAL INDEX: (source_id, sender_event_id) WHERE sender_event_id IS NOT NULL
+  // INDEX: (workspace_id, received_at DESC, id DESC)
+  // INDEX: (workspace_id, source_id, received_at DESC, id DESC)
+  // INDEX: (workspace_id, status, received_at DESC, id DESC)
+  // PARTIAL INDEX: (workspace_id, received_at) WHERE payload_deleted_at IS NULL
+  // CHECK: payload_size_bytes >= 0
+  // COMPOSITE FK: (workspace_id, source_id) REFERENCES sources(workspace_id, id)
+}
+
+// 4. DELIVERY MANAGEMENT & RETRY ENGINE
+
+deliveries [icon: send, color: purple] {
+  id uuid pk
+  workspace_id uuid
+  event_id uuid
+  destination_id uuid
+  replay_of_id uuid // nullable, original delivery
+  status text // queued | delivering | retrying | delivered | dead
+  attempt_count integer // default 0
+  max_attempts integer // default 8
+  next_attempt_at timestamptz // nullable
+  last_attempt_at timestamptz // nullable
+  delivered_at timestamptz // nullable
+  dead_at timestamptz // nullable
+  created_at timestamptz
+  updated_at timestamptz
+
+  // UNIQUE: (workspace_id, id)
+  // UNIQUE PARTIAL INDEX: (workspace_id, event_id, destination_id) WHERE replay_of_id IS NULL
+  // INDEX: (workspace_id, event_id)
+  // INDEX: (workspace_id, destination_id, status)
+  // INDEX: (workspace_id, destination_id, created_at DESC)
+  // INDEX: (workspace_id, status, created_at DESC)
+  // INDEX: (replay_of_id)
+  // PARTIAL INDEX FOR RETRY SCHEDULER: (next_attempt_at, id) WHERE status IN (queued, retrying)
+  // PARTIAL INDEX FOR DEAD LETTER QUEUE: (workspace_id, dead_at DESC) WHERE status = dead
+  // CHECK: attempt_count >= 0
+  // CHECK: max_attempts > 0
+  // CHECK: attempt_count <= max_attempts
+  // COMPOSITE FK: (workspace_id, event_id) REFERENCES events(workspace_id, id)
+  // COMPOSITE FK: (workspace_id, destination_id) REFERENCES destinations(workspace_id, id)
+  // COMPOSITE FK: (workspace_id, replay_of_id) REFERENCES deliveries(workspace_id, id)
+}
+
+// 5. DELIVERY ATTEMPT HISTORY
+
+delivery_attempts [icon: rotate-ccw, color: purple] {
+  id uuid pk
+  workspace_id uuid
+  delivery_id uuid
+  attempt_no integer
+  status_code smallint // nullable for network failures
+  error text // nullable
+  duration_ms integer
+  attempted_at timestamptz
+
+  // UNIQUE: (delivery_id, attempt_no)
+  // INDEX: (workspace_id, attempted_at DESC)
+  // INDEX: (workspace_id, delivery_id, attempted_at DESC)
+  // CHECK: attempt_no > 0
+  // CHECK: duration_ms >= 0
+  // CHECK: status_code BETWEEN 100 AND 599
+  // COMPOSITE FK: (workspace_id, delivery_id) REFERENCES deliveries(workspace_id, id)
+}
+
+// 6. RELATIONSHIPS
+
+users.id < workspaces.created_by
+users.id < memberships.user_id
+workspaces.id < memberships.workspace_id
+users.id < api_keys.created_by
+workspaces.id < api_keys.workspace_id
+
+workspaces.id < sources.workspace_id
+workspaces.id < destinations.workspace_id
+workspaces.id < source_destinations.workspace_id
+sources.id < source_destinations.source_id
+destinations.id < source_destinations.destination_id
+
+workspaces.id < events.workspace_id
+sources.id < events.source_id
+
+workspaces.id < deliveries.workspace_id
+events.id < deliveries.event_id
+destinations.id < deliveries.destination_id
+deliveries.id < deliveries.replay_of_id
+
+workspaces.id < delivery_attempts.workspace_id
+deliveries.id < delivery_attempts.delivery_id

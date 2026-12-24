@@ -4,6 +4,8 @@
   "packageManager": "pnpm@11.8.0",
   "engines": { "node": ">=22.18" },
   "scripts": {
+    "db:migrate": "pnpm --filter @hookdeck-lite/api db:migrate",
+    "db:rollback": "pnpm --filter @hookdeck-lite/api db:rollback",
     "dev": "pnpm --filter @hookdeck-lite/api dev",
     "build": "pnpm -r build",
     "start": "pnpm --filter @hookdeck-lite/api start",

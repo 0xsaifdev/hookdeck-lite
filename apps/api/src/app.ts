@@ -6,6 +6,7 @@ export function buildApp(checkDependencies: () => Promise<void>, logger = true) 
   const health = async () => ({ status: 'ok' })
   app.get('/healthz', health)
   app.get('/health', health)
+  app.get('/healthg', health)
   app.get('/readyz', async (request, reply) => {
     try {
       await checkDependencies()

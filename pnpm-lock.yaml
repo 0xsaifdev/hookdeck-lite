@@ -42,6 +42,12 @@ importers:
         specifier: ^4.0.0
         version: 4.1.12(@types/node@22.20.8)(vite@8.4.4(@types/node@22.20.8)(esbuild@0.28.2)(tsx@4.23.16))
 
+  apps/web: {}
+
+  apps/worker: {}
+
+  packages/shared: {}
+
 packages:
 
   '@esbuild/aix-ppc64@0.28.2':

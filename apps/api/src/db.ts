@@ -1,8 +1,7 @@
 import { Kysely, PostgresDialect } from 'kysely'
 import pg from 'pg'
 
-// Add table types alongside their migrations.
-type Database = Record<never, never>
+import type { Database } from './db/schema.ts'
 
 export function createDatabase(connectionString: string) {
   const pool = new pg.Pool({
