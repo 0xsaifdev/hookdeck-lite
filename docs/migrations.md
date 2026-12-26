@@ -1,6 +1,6 @@
 # Database migrations
 
-The first eleven migrations create the PostgreSQL tables below. The API currently supports [authentication](api.md#authentication) and [workspace management](workspaces.md). Signup writes to users. Sessions and login counters live in Redis.
+The first eleven migrations create the PostgreSQL tables below. The API currently supports [authentication](api.md#authentication), [workspace management](workspaces.md) and [sources](sources.md). Signup writes to users. Sessions and login counters live in Redis.
 
 | Migration numbers | Tables | What the database enforces |
 | --- | --- | --- |
@@ -17,6 +17,7 @@ Run commands from the repository root with Node.js 22.18+, pnpm 11.8.0 and Docke
 ```sh
 cp -n apps/api/.env.example apps/api/.env
 pnpm install
+pnpm sources:key
 pnpm services:up
 pnpm db:migrate
 ```

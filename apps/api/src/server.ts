@@ -8,6 +8,11 @@ const config = z.object({
   PORT: z.coerce.number().int().min(1).max(65535).default(3000),
   DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
   REDIS_URL: z.url({ protocol: /^rediss?$/ }),
+  SOURCE_ENCRYPTION_KEY: z.string().regex(/^[a-fA-F0-9]{64}$/, 'Run pnpm sources:key for local development'),
+  INGEST_BASE_URL: z.url({ protocol: /^https?$/ }).refine(value => {
+    const url = new URL(value)
+    return !url.username && !url.password && url.pathname === '/' && !url.search && !url.hash
+  }, 'Use a public origin without credentials or a path').optional(),
 }).parse(process.env)
 
 const db = createDatabase(config.DATABASE_URL)
@@ -17,7 +22,13 @@ const redis = new Redis(config.REDIS_URL, {
 })
 const app = buildApp(async () => {
   await Promise.all([sql`select 1`.execute(db), redis.ping()])
-}, true, { db, redis, secure: process.env.NODE_ENV !== 'development' })
+}, true, {
+  db, redis, secure: process.env.NODE_ENV !== 'development',
+  sources: {
+    encryptionKey: Buffer.from(config.SOURCE_ENCRYPTION_KEY, 'hex'),
+    ingestBaseUrl: config.INGEST_BASE_URL ?? 'http://127.0.0.1:' + config.PORT,
+  },
+})
 
 redis.on('error', err => app.log.warn({ err }, 'Redis connection failed'))
 app.addHook('onClose', async () => {

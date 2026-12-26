@@ -108,3 +108,7 @@ pnpm --filter @hookdeck-lite/api test tests/integration/auth.test.ts
 ```
 
 The [authentication test](../apps/api/tests/integration/auth.test.ts) checks password hashing, validation, duplicate emails, CSRF, cookie flags, session rotation, logout and login throttling. It uses a temporary PostgreSQL schema and randomly prefixed Redis keys that expire.
+
+## Webhook sources
+
+See [source management](sources.md) for the six routes under `/v1/sources`, workspace selection, permissions and a curl walkthrough. Run `pnpm sources:key` once after creating apps/api/.env and before starting the API.

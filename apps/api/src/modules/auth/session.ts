@@ -1,3 +1,4 @@
+import { sourceRoutes, type SourceConfig } from '../sources/routes.ts'
 import cookie from '@fastify/cookie'
 import type { FastifyInstance } from 'fastify'
 import type { Redis } from 'ioredis'
@@ -11,9 +12,10 @@ export interface AuthOptions {
   db: Kysely<Database>
   redis: Redis
   secure: boolean
+  sources?: SourceConfig
 }
 
-export async function sessionRoutes(app: FastifyInstance, { db, redis, secure }: AuthOptions) {
+export async function sessionRoutes(app: FastifyInstance, { db, redis, secure, sources }: AuthOptions) {
   await app.register(cookie)
   const service = await createAuthService(db, redis)
   const key = secure ? '__Host-session' : 'session'
@@ -39,6 +41,7 @@ export async function sessionRoutes(app: FastifyInstance, { db, redis, secure }:
   })
 
   app.register(authRoutes, { prefix: '/auth', service, key, secure })
+  if (sources) app.register(sourceRoutes, { prefix: '/sources', db, config: sources, current: service.current, key })
   app.register(async protectedRoutes => {
     protectedRoutes.decorateRequest('userId', '')
     protectedRoutes.addHook('onRequest', async (request, reply) => {

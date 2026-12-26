@@ -6,6 +6,7 @@
     "node": ">=22.18"
   },
   "scripts": {
+    "sources:key": "node apps/api/scripts/source-key.mjs",
     "db:migrate": "pnpm --filter @hookdeck-lite/api db:migrate",
     "db:rollback": "pnpm --filter @hookdeck-lite/api db:rollback",
     "dev": "pnpm --filter @hookdeck-lite/api dev",
