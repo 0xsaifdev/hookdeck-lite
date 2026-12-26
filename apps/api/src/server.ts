@@ -24,6 +24,7 @@ const app = buildApp(async () => {
   await Promise.all([sql`select 1`.execute(db), redis.ping()])
 }, true, {
   db, redis, secure: process.env.NODE_ENV !== 'development',
+  allowHttpDestinations: process.env.NODE_ENV === 'development',
   sources: {
     encryptionKey: Buffer.from(config.SOURCE_ENCRYPTION_KEY, 'hex'),
     ingestBaseUrl: config.INGEST_BASE_URL ?? 'http://127.0.0.1:' + config.PORT,

@@ -1,6 +1,6 @@
 # Database migrations
 
-The first eleven migrations create the PostgreSQL tables below. The API currently supports [authentication](api.md#authentication), [workspace management](workspaces.md) and [sources](sources.md). Signup writes to users. Sessions and login counters live in Redis.
+The first eleven migrations create the PostgreSQL tables below. The API currently supports [authentication](api.md#authentication), [workspace management](workspaces.md), [sources](sources.md) and [destinations](destinations.md). Signup writes to users. Sessions and login counters live in Redis.
 
 | Migration numbers | Tables | What the database enforces |
 | --- | --- | --- |

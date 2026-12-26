@@ -39,7 +39,12 @@ export function sourceService(db: Kysely<Database>, workspace_id: string, key: B
       if (source) return { source, signing_secret }
       return await active().where('id', '=', id).executeTakeFirst() ? 'pending' : undefined
     },
-    remove: (id: string) => update(id).set({ enabled: false, deleted_at: sql<Date>`now()` })
-      .returning('id').executeTakeFirst(),
+    async remove(id: string) {
+      const removed = await update(id).set({ enabled: false, deleted_at: sql<Date>`now()` })
+        .returning('id').executeTakeFirst()
+      if (removed) await db.deleteFrom('source_destinations').where('workspace_id', '=', workspace_id)
+        .where('source_id', '=', id).execute()
+      return removed
+    },
   }
 }

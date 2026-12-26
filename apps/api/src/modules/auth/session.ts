@@ -1,3 +1,4 @@
+import { destinationRoutes } from '../destinations/routes.ts'
 import { sourceRoutes, type SourceConfig } from '../sources/routes.ts'
 import cookie from '@fastify/cookie'
 import type { FastifyInstance } from 'fastify'
@@ -13,9 +14,10 @@ export interface AuthOptions {
   redis: Redis
   secure: boolean
   sources?: SourceConfig
+  allowHttpDestinations?: boolean
 }
 
-export async function sessionRoutes(app: FastifyInstance, { db, redis, secure, sources }: AuthOptions) {
+export async function sessionRoutes(app: FastifyInstance, { db, redis, secure, sources, allowHttpDestinations = false }: AuthOptions) {
   await app.register(cookie)
   const service = await createAuthService(db, redis)
   const key = secure ? '__Host-session' : 'session'
@@ -41,6 +43,7 @@ export async function sessionRoutes(app: FastifyInstance, { db, redis, secure, s
   })
 
   app.register(authRoutes, { prefix: '/auth', service, key, secure })
+  app.register(destinationRoutes, { db, current: service.current, key, allowHttp: allowHttpDestinations })
   if (sources) app.register(sourceRoutes, { prefix: '/sources', db, config: sources, current: service.current, key })
   app.register(async protectedRoutes => {
     protectedRoutes.decorateRequest('userId', '')

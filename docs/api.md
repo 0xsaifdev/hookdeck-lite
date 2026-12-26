@@ -112,3 +112,7 @@ The [authentication test](../apps/api/tests/integration/auth.test.ts) checks pas
 ## Webhook sources
 
 See [source management](sources.md) for the six routes under `/v1/sources`, workspace selection, permissions and a curl walkthrough. Run `pnpm sources:key` once after creating apps/api/.env and before starting the API.
+
+## Destinations
+
+Use the [destination API guide](destinations.md) to manage receivers under `/v1/destinations`, connect them to sources and inspect delivery health. Link changes and deletion require an owner session.

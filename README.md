@@ -29,6 +29,7 @@ Run `pnpm typecheck`, `pnpm test` and `pnpm build` from the repository root. Use
 
 - [Workspace management](docs/workspaces.md) covers owner settings, invitations, member removal and isolation tests.
 - [Webhook sources](docs/sources.md) covers signing keys, source access, rotation and soft deletion.
+- [Destinations](docs/destinations.md) covers routing links, receiver settings, URL checks and delivery health.
 
 - [Database migrations](docs/migrations.md) covers the eleven tables, applying changes, inspecting migration history, testing constraints and reversing changes.
 - [Authentication API](docs/api.md#authentication) describes the four endpoints and session rules. Follow the [curl walkthrough](docs/api.md#try-authentication-locally) to create an account, sign in, check the session and verify logout.
