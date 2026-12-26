@@ -2,7 +2,9 @@
   "name": "hookdeck-lite",
   "private": true,
   "packageManager": "pnpm@11.8.0",
-  "engines": { "node": ">=22.18" },
+  "engines": {
+    "node": ">=22.18"
+  },
   "scripts": {
     "db:migrate": "pnpm --filter @hookdeck-lite/api db:migrate",
     "db:rollback": "pnpm --filter @hookdeck-lite/api db:rollback",
@@ -11,7 +13,10 @@
     "start": "pnpm --filter @hookdeck-lite/api start",
     "test": "pnpm -r test",
     "typecheck": "pnpm -r typecheck",
-    "services:up": "docker compose -f infra/compose.yml up -d --wait",
-    "services:down": "docker compose -f infra/compose.yml down"
+    "services:up": "docker compose -f infra/compose.yml up -d --wait && docker compose -f infra/compose.yml exec -T postgres psql -X -v ON_ERROR_STOP=1 -U hookdeck -d postgres < infra/create-test-db.sql",
+    "services:down": "docker compose -f infra/compose.yml down",
+    "test:unit": "pnpm --filter @hookdeck-lite/api test:unit",
+    "test:integration": "pnpm --filter @hookdeck-lite/api test:integration",
+    "test:watch": "pnpm --filter @hookdeck-lite/api test:watch"
   }
 }

@@ -101,12 +101,10 @@ After testing, stop the API with Ctrl+C and wait for it to exit before running `
 
 ## Automated authentication test
 
-With the default local Compose services running, run this from the repository root. For custom services, replace both URLs with test service URLs. The test uses Fastify injection, so the HTTP server can be stopped.
+Follow the [test setup](testing.md) once, then run the [auth test](../apps/api/tests/integration/auth.test.ts) from the repository root. The API server can stay stopped.
 
 ```sh
-TEST_DATABASE_URL=postgresql://hookdeck:local_dev@127.0.0.1:5433/hookdeck \
-TEST_REDIS_URL=redis://127.0.0.1:6379 \
-  pnpm --filter @hookdeck-lite/api test tests/integration/auth.test.ts
+pnpm --filter @hookdeck-lite/api test tests/integration/auth.test.ts
 ```
 
-The [authentication test](../apps/api/tests/integration/auth.test.ts) checks password hashing, validation, duplicate emails, CSRF, cookie flags, session rotation, logout and login throttling. It uses a temporary PostgreSQL schema and randomly prefixed Redis keys that expire. Both variables must be present or the test is skipped. To include [migration tests](migrations.md#test-the-migrations) and all other tests, keep the two assignments and replace the final command with `pnpm test`.
+The [authentication test](../apps/api/tests/integration/auth.test.ts) checks password hashing, validation, duplicate emails, CSRF, cookie flags, session rotation, logout and login throttling. It uses a temporary PostgreSQL schema and randomly prefixed Redis keys that expire.

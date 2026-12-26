@@ -10,6 +10,7 @@ Use Node.js 22.18+ and pnpm 11.8.0. Docker Compose provides PostgreSQL and Redis
 
 ```sh
 cp -n apps/api/.env.example apps/api/.env
+cp -n apps/api/.env.test.example apps/api/.env.test
 pnpm install
 pnpm services:up
 pnpm db:migrate
@@ -25,6 +26,8 @@ Run `pnpm typecheck`, `pnpm test` and `pnpm build` from the repository root. Use
 
 ## Developer guides
 
-- [Database migrations](docs/migrations.md) covers the ten tables, applying changes, inspecting migration history, testing constraints and reversing changes.
+- [Workspace management](docs/workspaces.md) covers owner settings, invitations, member removal and isolation tests.
+
+- [Database migrations](docs/migrations.md) covers the eleven tables, applying changes, inspecting migration history, testing constraints and reversing changes.
 - [Authentication API](docs/api.md#authentication) describes the four endpoints and session rules. Follow the [curl walkthrough](docs/api.md#try-authentication-locally) to create an account, sign in, check the session and verify logout.
-- [Integration tests](docs/api.md#automated-authentication-test) explains how to run both suites. Without TEST_DATABASE_URL and TEST_REDIS_URL, the database and authentication suites are skipped.
+- [Testing](docs/testing.md) explains test services, watch mode and troubleshooting.

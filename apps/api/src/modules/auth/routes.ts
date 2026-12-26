@@ -1,16 +1,6 @@
-import cookie from '@fastify/cookie'
 import type { FastifyInstance } from 'fastify'
-import type { Redis } from 'ioredis'
-import type { Kysely } from 'kysely'
 import { z } from 'zod'
-import type { Database } from '../../db/schema.ts'
-import { createAuthService, sessionSeconds } from './service.ts'
-
-export interface AuthOptions {
-  db: Kysely<Database>
-  redis: Redis
-  secure: boolean
-}
+import { type createAuthService, sessionSeconds } from './service.ts'
 
 const login = z.object({
   email: z.string().trim().toLowerCase().max(254).pipe(z.email()),
@@ -22,29 +12,14 @@ const signup = login.extend({
 })
 const unauthorized = { code: 'UNAUTHORIZED', message: 'A valid session is required.' }
 
-export async function authRoutes(app: FastifyInstance, { db, redis, secure }: AuthOptions) {
-  await app.register(cookie)
-  const service = await createAuthService(db, redis)
-  const key = secure ? '__Host-session' : 'session'
+interface RouteOptions {
+  service: Awaited<ReturnType<typeof createAuthService>>
+  key: string
+  secure: boolean
+}
+
+export async function authRoutes(app: FastifyInstance, { service, key, secure }: RouteOptions) {
   const options = { path: '/', secure, httpOnly: true, sameSite: 'strict' } as const
-
-  app.addHook('onRequest', async (request, reply) => {
-    reply.header('Cache-Control', 'no-store')
-    // Custom headers require a browser preflight. Keep these routes same-origin.
-    if (request.method === 'POST' && (request.headers['x-csrf-protection'] !== '1'
-      || request.headers['sec-fetch-site'] === 'cross-site')) {
-      return reply.code(403).send({ code: 'CSRF', message: 'Same-origin request with X-CSRF-Protection: 1 required.' })
-    }
-  })
-
-  app.setErrorHandler((error, request, reply) => {
-    const status = (error as Error & { statusCode?: number }).statusCode
-    if (status && status >= 400 && status < 500) {
-      return reply.code(status).send({ code: 'INVALID_REQUEST', message: 'Invalid request body.' })
-    }
-    request.log.error('Authentication service failed')
-    return reply.code(503).send({ code: 'AUTH_UNAVAILABLE', message: 'Authentication temporarily unavailable.' })
-  })
 
   app.post('/signup', { bodyLimit: 8192 }, async (request, reply) => {
     const input = signup.safeParse(request.body)

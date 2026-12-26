@@ -1,0 +1,35 @@
+# Running tests
+
+## First run
+
+From the repository root with dependencies installed and Docker running, use the local test configuration.
+
+```sh
+cp -n apps/api/.env.test.example apps/api/.env.test
+pnpm services:up
+pnpm test
+```
+
+Expect four passing test files covering health checks, migrations, authentication and workspaces. You do not need a running API or a separate migration command. Once configured, run `pnpm test` while services are up.
+
+| Command | Scope | Services |
+| --- | --- | --- |
+| `pnpm test` | All tests once | PostgreSQL and Redis |
+| `pnpm test:unit` | API tests under src | None |
+| `pnpm test:integration` | API tests under tests/integration | PostgreSQL and Redis |
+| `pnpm test:watch` | Watch API tests for changes, press q to quit | PostgreSQL and Redis for the full suite |
+
+## How isolation works
+
+Vitest loads apps/api/.env.test automatically. The file is ignored by Git. Exported test variables take precedence. CI can supply both values directly.
+
+- TEST_DATABASE_URL points to hookdeck_test on port 5433. The Compose startup command creates this database if missing, including on an existing volume. Development continues to use hookdeck. Each integration test creates a random schema, runs migrations and removes the schema afterward.
+- TEST_REDIS_URL points to Redis logical database 1 on port 6379. Auth and workspace tests prefix keys per run and use expiration. The development default is database 0.
+
+For external services, use dedicated test URLs and grant the test role permission to create schemas in the test database. Never supply production credentials. For migration-only runs, only PostgreSQL is required.
+
+## Troubleshooting
+
+- **Missing or invalid variable** — check apps/api/.env.test against [the example](../apps/api/.env.test.example). Restart watch mode after changing values. Check for shell overrides if the file looks correct.
+- **Cannot connect** — run `pnpm services:up` and check `docker compose -f infra/compose.yml ps`. Starting containers with plain Docker Compose bypasses the test database creation step.
+- **Permission denied for database** — check that the test role can create schemas. Tests fail when a required service is unavailable. Use `pnpm test:unit` for offline work.

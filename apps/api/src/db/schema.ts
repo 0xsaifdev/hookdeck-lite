@@ -121,6 +121,7 @@ export interface DeliveryAttemptsTable {
 }
 
 export interface Database {
+  workspace_invitations: Pick<MembershipsTable, 'workspace_id' | 'user_id' | 'created_at'> & { id: Generated<string> }
   users: UsersTable
   workspaces: WorkspacesTable
   memberships: MembershipsTable

@@ -2,17 +2,12 @@ import 'tsx/esm' // Kysely loads migration files outside Vitest's transformer.
 import { randomUUID } from 'node:crypto'
 import { NO_MIGRATIONS, sql } from 'kysely'
 import { expect, test } from 'vitest'
-import { createDatabase } from '../../src/db.ts'
+import { testDatabase } from './services.ts'
 import { createMigrator } from '../../src/db/migrator.ts'
 
-const url = process.env.TEST_DATABASE_URL
-
-test.skipIf(!url)('migrations enforce routing, deduplication and replay constraints', async () => {
+test('migrations enforce routing, deduplication and replay constraints', async () => {
   const schema = 'test_' + randomUUID().replaceAll('-', '')
-  const admin = createDatabase(url!)
-  const scoped = new URL(url!)
-  scoped.searchParams.set('options', '-c search_path=' + schema)
-  const db = createDatabase(scoped.href)
+  const { admin, db } = await testDatabase(schema)
   const migrator = createMigrator(db, schema)
   try {
     await admin.schema.createSchema(schema).execute()

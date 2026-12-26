@@ -1,20 +1,17 @@
 import 'tsx/esm'
 import { randomUUID } from 'node:crypto'
-import { Redis } from 'ioredis'
 import { expect, test } from 'vitest'
 import { buildApp } from '../../src/app.ts'
-import { createDatabase } from '../../src/db.ts'
+import { testDatabase, testRedis } from './services.ts'
 import { createMigrator } from '../../src/db/migrator.ts'
 
-const { TEST_DATABASE_URL, TEST_REDIS_URL } = process.env
-
-test.skipIf(!TEST_DATABASE_URL || !TEST_REDIS_URL)('Argon2id signup, login limits, rotation and logout', async () => {
+test('Argon2id signup, login limits, rotation and logout', async () => {
   const schema = 'auth_' + randomUUID().replaceAll('-', '')
-  const admin = createDatabase(TEST_DATABASE_URL!)
-  const url = new URL(TEST_DATABASE_URL!)
-  url.searchParams.set('options', '-c search_path=' + schema)
-  const db = createDatabase(url.href)
-  const redis = new Redis(TEST_REDIS_URL!, { keyPrefix: schema + ':' })
+  const redis = await testRedis(schema)
+  const { admin, db } = await testDatabase(schema).catch(error => {
+    redis.disconnect()
+    throw error
+  })
   const app = buildApp(async () => {}, false, { db, redis, secure: true })
   const email = schema + '@example.org'
   const payload = { email, password: 'a sufficiently long test password' }
