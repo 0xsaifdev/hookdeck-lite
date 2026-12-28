@@ -28,7 +28,7 @@ Create requires name and url. PATCH accepts a nonempty subset of the same fields
 | max_attempts | Positive 32-bit integer including the initial attempt | 8 |
 | paused | Boolean | false |
 
-Pausing preserves routing links. Resume by setting paused to false. Deleting a source or destination removes its routing links. Deleted destinations are hidden and paused. Historical deliveries and attempts remain. These operations configure future delivery. Queueing, retries and sending HTTP requests are pending.
+Pausing preserves routing links. Resume by setting paused to false. Deleting a source or destination removes its routing links. Deleted destinations are hidden and paused. Historical deliveries and attempts remain. [Ingestion](ingestion.md) queues PostgreSQL delivery rows even while paused. Worker dispatch and retries are pending.
 
 ### URL checks
 

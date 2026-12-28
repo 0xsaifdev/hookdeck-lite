@@ -1,9 +1,11 @@
+import { ingestRoutes } from './modules/ingest/routes.ts'
 import { sessionRoutes, type AuthOptions } from './modules/auth/session.ts'
 import Fastify from 'fastify'
 
 export function buildApp(checkDependencies: () => Promise<void>, logger = true, auth?: AuthOptions) {
   const app = Fastify({ logger })
   if (auth) app.register(sessionRoutes, { ...auth, prefix: '/v1' })
+  if (auth?.sources) app.register(ingestRoutes, { db: auth.db, encryptionKey: auth.sources.encryptionKey })
 
   const health = async () => ({ status: 'ok' })
   app.get('/healthz', health)

@@ -116,3 +116,7 @@ See [source management](sources.md) for the six routes under `/v1/sources`, work
 ## Destinations
 
 Use the [destination API guide](destinations.md) to manage receivers under `/v1/destinations`, connect them to sources and inspect delivery health. Link changes and deletion require an owner session.
+
+## Webhook ingestion
+
+Send a signed POST to `/i/:sourceId` or `/ingest/:sourceId`. Both accept raw bodies up to 1 MiB and return 202 after storage. See [signing examples, retries and error codes](ingestion.md).

@@ -18,15 +18,21 @@ export function issueSecret(key: Buffer, source: Identity) {
 type SigningSource = Pick<Selectable<SourcesTable>, 'id' | 'workspace_id' | 'enabled' | 'deleted_at'
   | 'secret_encrypted' | 'previous_secret_encrypted' | 'previous_secret_expires_at'>
 
-// The ingest handler will supply the raw body and decoded HMAC, before parsing JSON.
-export function verifySourceSignature(key: Buffer, source: SigningSource, body: Buffer, signature: Buffer) {
+// Separate HMAC keys prevent a signed envelope being resubmitted as an anonymous raw body.
+type SignedMetadata = { timestamp?: string, senderId?: string }
+
+export function verifySourceSignature(key: Buffer, source: SigningSource, body: Buffer, signature: Buffer, metadata: SignedMetadata = {}) {
   if (source.deleted_at || !source.enabled || signature.length !== 32) return false
   function matches(data: Buffer) {
     const decipher = createDecipheriv('aes-256-gcm', key, data.subarray(0, 12))
     decipher.setAAD(context(source))
     decipher.setAuthTag(data.subarray(12, 28))
     const secret = Buffer.concat([decipher.update(data.subarray(28)), decipher.final()])
-    return timingSafeEqual(createHmac('sha256', secret).update(body).digest(), signature)
+    const { timestamp, senderId } = metadata
+    const framed = timestamp !== undefined || senderId !== undefined
+    const hmac = createHmac('sha256', framed ? Buffer.concat([Buffer.from('v1:'), secret]) : secret)
+    if (framed) hmac.update(`${timestamp ?? ''}\n${senderId ?? ''}\n`)
+    return timingSafeEqual(hmac.update(body).digest(), signature)
   }
   if (matches(source.secret_encrypted)) return true
   return !!source.previous_secret_encrypted && !!source.previous_secret_expires_at
