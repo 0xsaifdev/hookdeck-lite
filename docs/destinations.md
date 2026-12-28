@@ -1,6 +1,6 @@
 # Destinations and routing
 
-A destination stores a receiver URL and delivery settings. One source can link to multiple destinations and several sources can share one destination within a workspace. Migrations 006 and 007 already provide these tables.
+A destination stores a receiver URL and delivery settings. One source can link to multiple destinations and several sources can share one destination within a workspace. Apply migrations through 012 before creating destinations.
 
 ## API reference
 
@@ -9,7 +9,8 @@ Send `X-Workspace-Id` on every request and `X-CSRF-Protection: 1` on writes, inc
 | Method and path | Permission | Success |
 | --- | --- | --- |
 | GET /v1/destinations | Member, owner or key | 200 destinations array, newest first |
-| POST /v1/destinations | Owner or key | 201 destination |
+| POST /v1/destinations | Owner or key | 201 destination and one-time signing_secret |
+| POST /v1/destinations/:id/rotate-secret | Owner | 200 new signing_secret, effective immediately |
 | GET /v1/destinations/:id | Member or owner | 200 destination |
 | PATCH /v1/destinations/:id | Owner or key | 200 updated destination |
 | DELETE /v1/destinations/:id | Owner | 200 success |
@@ -28,13 +29,13 @@ Create requires name and url. PATCH accepts a nonempty subset of the same fields
 | max_attempts | Positive 32-bit integer including the initial attempt | 8 |
 | paused | Boolean | false |
 
-Pausing preserves routing links. Resume by setting paused to false. Deleting a source or destination removes its routing links. Deleted destinations are hidden and paused. Historical deliveries and attempts remain. [Ingestion](ingestion.md) queues PostgreSQL delivery rows even while paused. Worker dispatch and retries are pending.
+Pausing preserves routing links. Resume by setting paused to false. Deleting a source or destination removes its routing links. Deleted destinations are hidden and paused. Historical deliveries and attempts remain. [Ingestion](ingestion.md) queues PostgreSQL delivery rows even while paused. The [delivery worker](worker.md) checks pause state before claiming work. Requests already in flight may finish.
 
 ### URL checks
 
 The API validates URLs on creation and URL changes. It rejects embedded credentials, fragments, internal and special-use addresses, and names with any disallowed DNS answer. DNS errors, empty results and timeouts also fail validation. HTTP is allowed only in development. Use a public test receiver even in development. The API stores and returns the URL, so avoid secrets in paths and query parameters.
 
-The delivery worker must repeat validation at send time, connect to a checked address and disable redirects or validate every redirect before following it. Saving a destination makes no HTTP request.
+The worker resolves and checks addresses again at send time, pins the connection to a checked IP and refuses redirects. Saving a destination makes no HTTP request.
 
 ### Health
 
@@ -46,7 +47,7 @@ The last 24 hours are measured by attempt time, counting each retry separately. 
 
 ## Local walkthrough
 
-Follow [local setup](../README.md#local-development) and [authentication steps 1–4](api.md#try-authentication-locally). Keep the same Bash terminal, cookie jar and headers. This example uses jq, creates a disposable workspace and discards its source signing secret. The example address is for configuration testing only.
+Follow [local setup](../README.md#local-development) and [authentication steps 1–4](api.md#try-authentication-locally). Keep the same Bash terminal, cookie jar and headers. This example uses jq, creates a disposable workspace and discards its source signing secret. The example address is for configuration testing only. This walkthrough discards the signing secret. Do not send real events to this workspace.
 
 ```bash
 wid=$(curl -fsS -b "$jar" "${headers[@]}" -d '{"name":"Routing demo"}' "$base/v1/workspaces" | jq -er '.workspace.id')

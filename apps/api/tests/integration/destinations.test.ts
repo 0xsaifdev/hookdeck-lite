@@ -42,9 +42,14 @@ test('destination management, routing, health and isolation', async () => {
     const created = await request('POST', base, input)
     expect(created.statusCode).toBe(201)
     const dest = created.json().destination
+    expect(created.json().signing_secret).toMatch(/^whout_/)
+    expect(dest).not.toHaveProperty('signing_nonce')
     expect(dest).toMatchObject({ ...input, workspace_id, timeout_ms: 10000, max_attempts: 8, paused: false })
     const path = base + '/' + dest.id
-    expect((await request('GET', path)).json().destination).toEqual(dest)
+    expect((await request('GET', path)).json()).toEqual({ destination: dest })
+    const rotated = await request('POST', path + '/rotate-secret')
+    expect(rotated.json().signing_secret).toMatch(/^whout_/)
+    expect(rotated.json().signing_secret).not.toBe(created.json().signing_secret)
     expect((await request('GET', base, undefined, foreign)).json().destinations).toEqual([])
     expect((await request('GET', path, undefined, foreign)).statusCode).toBe(404)
     expect((await request('DELETE', path, undefined, foreign)).statusCode).toBe(404)

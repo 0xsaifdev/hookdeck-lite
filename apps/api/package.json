@@ -10,7 +10,7 @@
     "start": "node --env-file-if-exists=.env dist/server.js",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:unit": "vitest run src/",
+    "test:unit": "vitest run src/ tests/unit/",
     "test:integration": "vitest run tests/integration/",
     "test:watch": "vitest --watch"
   },

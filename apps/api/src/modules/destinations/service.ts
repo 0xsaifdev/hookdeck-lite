@@ -19,7 +19,9 @@ export function destinationService(db: Kysely<Database>, workspace_id: string) {
     get,
     list: () => active().select(fields).orderBy('created_at', 'desc').orderBy('id').execute(),
     create: (input: Settings) => db.insertInto('destinations').values({ ...input, workspace_id })
-      .returning(fields).executeTakeFirstOrThrow(),
+      .returning([...fields, 'signing_nonce']).executeTakeFirstOrThrow(),
+    rotate: (id: string) => update(id).set({ signing_nonce: sql<string>`gen_random_uuid()` })
+      .returning(['id', 'signing_nonce']).executeTakeFirst(),
     edit: (id: string, input: Partial<Settings>) => update(id).set(input).returning(fields).executeTakeFirst(),
     async remove(id: string) {
       const removed = await update(id).set({ deleted_at: sql<Date>`now()`, paused: true })

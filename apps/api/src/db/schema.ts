@@ -58,6 +58,7 @@ export interface SourcesTable {
 }
 
 export interface DestinationsTable {
+  signing_nonce: Generated<string>
   id: Generated<string>
   workspace_id: string
   name: string
@@ -93,6 +94,8 @@ export interface EventsTable {
 }
 
 export interface DeliveriesTable {
+  lease_id: string | null
+  lease_until: Date | null
   id: Generated<string>
   workspace_id: string
   event_id: string
