@@ -1,6 +1,6 @@
 # Webhook sources
 
-A source identifies an incoming webhook stream in one workspace. Its URL stays the same when you rename it, disable it or rotate the signing secret. **The URL is reserved. HTTP ingestion is still pending.**
+A source identifies an incoming webhook stream in one workspace. Its URL stays the same when you rename it, disable it or rotate the signing secret. Use the [ingestion guide](ingestion.md) to send a signed webhook.
 
 ## Setup
 
