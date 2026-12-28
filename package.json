@@ -10,6 +10,8 @@
     "db:migrate": "pnpm --filter @hookdeck-lite/api db:migrate",
     "db:rollback": "pnpm --filter @hookdeck-lite/api db:rollback",
     "dev": "pnpm --filter @hookdeck-lite/api dev",
+    "worker:dev": "pnpm --filter @hookdeck-lite/worker dev",
+    "worker:start": "pnpm --filter @hookdeck-lite/worker start",
     "build": "pnpm -r build",
     "start": "pnpm --filter @hookdeck-lite/api start",
     "test": "pnpm -r test",

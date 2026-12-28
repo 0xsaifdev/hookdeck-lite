@@ -9,5 +9,6 @@ export function createDatabase(connectionString: string) {
     connectionTimeoutMillis: 2000,
     statement_timeout: 2000,
   })
+  pool.on('error', () => console.error('Idle PostgreSQL connection closed'))
   return new Kysely<Database>({ dialect: new PostgresDialect({ pool }) })
 }

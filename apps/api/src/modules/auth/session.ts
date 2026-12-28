@@ -43,7 +43,7 @@ export async function sessionRoutes(app: FastifyInstance, { db, redis, secure, s
   })
 
   app.register(authRoutes, { prefix: '/auth', service, key, secure })
-  app.register(destinationRoutes, { db, current: service.current, key, allowHttp: allowHttpDestinations })
+  if (sources) app.register(destinationRoutes, { encryptionKey: sources.encryptionKey, db, current: service.current, key, allowHttp: allowHttpDestinations })
   if (sources) app.register(sourceRoutes, { prefix: '/sources', db, config: sources, current: service.current, key })
   app.register(async protectedRoutes => {
     protectedRoutes.decorateRequest('userId', '')

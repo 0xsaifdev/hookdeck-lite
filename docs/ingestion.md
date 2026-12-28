@@ -72,7 +72,7 @@ IDs are unique per source while event metadata exists. The first accepted event 
 
 HTTP 202 confirms the PostgreSQL transaction committed. It makes no claim about downstream delivery. The server stores the payload, byte count, content type, receipt time and lowercased header names. Repeated values are arrays. It omits Authorization, Proxy-Authorization, Cookie, Set-Cookie, X-API-Key, X-Hookdeck-Signature and X-Workspace-Id. Other custom headers and payloads may contain sensitive data.
 
-An event with no active links stays received. Otherwise its status becomes queued and each linked, non-deleted destination gets one durable delivery row with its configured retry limit. Paused destinations remain queued. The HTTP handler does not use Redis. Actual dispatch and retries are a later milestone.
+An event with no active links stays received. Otherwise its status becomes queued and each linked, non-deleted destination gets one durable delivery row with its configured retry limit. Paused destinations remain queued. The HTTP handler does not use Redis. Run the [worker](worker.md) separately to send these jobs and retry failures.
 
 Errors use `{"error":{"code":"INVALID_SIGNATURE","message":"...","requestId":"..."}}`.
 

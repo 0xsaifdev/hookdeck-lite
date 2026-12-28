@@ -1,3 +1,4 @@
+import { destinationSecret } from './signing.ts'
 import type { FastifyInstance, FastifyReply } from 'fastify'
 import { z } from 'zod'
 import { workspaceRoute, type WorkspaceAuth } from '../auth/workspace-route.ts'
@@ -19,7 +20,7 @@ const unsafe = (reply: FastifyReply) => reply.code(400).send({
   code: 'INVALID_DESTINATION_URL', message: 'Use an HTTPS URL resolving only to public addresses.',
 })
 
-export async function destinationRoutes(app: FastifyInstance, { allowHttp, ...auth }: WorkspaceAuth & { allowHttp: boolean }) {
+export async function destinationRoutes(app: FastifyInstance, { allowHttp, encryptionKey, ...auth }: WorkspaceAuth & { allowHttp: boolean, encryptionKey: Buffer }) {
   const route = workspaceRoute(app, auth, destinationService)
   route('GET', '/destinations', async service => ({ destinations: await service.list() }), true)
   route('POST', '/destinations', async (service, _, body, reply) => {
@@ -27,10 +28,15 @@ export async function destinationRoutes(app: FastifyInstance, { allowHttp, ...au
     if (!input.success) return invalid(reply)
     const url = await validateDestination(input.data.url, allowHttp)
     if (!url) return unsafe(reply)
-    const destination = await service.create({ ...input.data, url })
+    const { signing_nonce, ...destination } = await service.create({ ...input.data, url })
     reply.code(201)
-    return { destination }
+    return { destination, signing_secret: destinationSecret(encryptionKey, destination.id, signing_nonce) }
   }, true)
+  route('POST', '/destinations/:id/rotate-secret', async (service, id, _, reply) => {
+    const rotated = await service.rotate(id)
+    if (!rotated) return missing(reply)
+    return { signing_secret: destinationSecret(encryptionKey, rotated.id, rotated.signing_nonce) }
+  })
   route('GET', '/destinations/:id', async (service, id, _, reply) => {
     const destination = await service.get(id)
     return destination ? { destination } : missing(reply)

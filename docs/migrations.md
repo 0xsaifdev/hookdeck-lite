@@ -1,6 +1,6 @@
 # Database migrations
 
-The first eleven migrations create the PostgreSQL tables below. The API currently supports [authentication](api.md#authentication), [workspace management](workspaces.md), [sources](sources.md), [destinations](destinations.md) and [webhook ingestion](ingestion.md). Signup writes to users. Sessions and login counters live in Redis.
+The first twelve migrations define the PostgreSQL tables below. The API currently supports [authentication](api.md#authentication), [workspace management](workspaces.md), [sources](sources.md), [destinations](destinations.md) and [webhook ingestion](ingestion.md). Signup writes to users. Sessions and login counters live in Redis.
 
 | Migration numbers | Tables | What the database enforces |
 | --- | --- | --- |
@@ -9,6 +9,7 @@ The first eleven migrations create the PostgreSQL tables below. The API currentl
 | 008 | events | Unique non-null sender event IDs per source and workspace-scoped source references |
 | 009–010 | deliveries, delivery_attempts | One original delivery per event and destination, separate replay records, unique attempt numbers per delivery |
 | 011 | workspace_invitations | One pending invitation per workspace and registered user |
+| 012 | destinations, deliveries | Adds a per-destination signing nonce, paired lease fields and an index for expired leases |
 
 ## Apply and verify
 
@@ -22,7 +23,7 @@ pnpm services:up
 pnpm db:migrate
 ```
 
-Check the target database before migrating. The example uses PostgreSQL on 127.0.0.1 port 5433. On an empty database expect eleven successful Up entries. Run the command again and expect `No migrations to run.` The API does not apply migrations on startup.
+Check the target database before migrating. The example uses PostgreSQL on 127.0.0.1 port 5433. On an empty database expect twelve successful Up entries. Run the command again and expect `No migrations to run.` The API does not apply migrations on startup.
 
 For the default local Compose database, inspect the migration history and email index with these read-only commands.
 
@@ -32,7 +33,7 @@ docker compose -f infra/compose.yml exec -T postgres psql -U hookdeck -d hookdec
   -c '\d users'
 ```
 
-Look for names from 001_create_users through 011_create_workspace_invitations and a unique index on lower(email). PostgreSQL also maintains updated_at on tables with that column.
+Look for names from 001_create_users through 012_delivery_worker and a unique index on lower(email). PostgreSQL also maintains updated_at on tables with that column.
 
 ## Test the migrations
 
@@ -44,7 +45,7 @@ pnpm --filter @hookdeck-lite/api test tests/integration/migrations.test.ts
 
 The test applies migrations twice, checks constraints, rolls back all migrations and reapplies them in a temporary schema.
 
-**Manual rollback drops data.** On a disposable database only, `pnpm db:rollback` reverses the last applied migration. At version 011 that drops workspace_invitations and cancels pending invitations. Reapplying with `pnpm db:migrate` recreates the table without restoring its rows. Prefer the automated rollback test above.
+**Manual rollback drops data.** On a disposable database only, `pnpm db:rollback` reverses the last applied migration. At version 012 that removes worker leases and destination signing nonces. Stop workers first. Reapplying it changes destination secrets. Prefer the automated rollback test above.
 
 ## When changing the schema
 

@@ -10,12 +10,12 @@ pnpm services:up
 pnpm test
 ```
 
-Expect ten tests in nine files covering health checks, migrations, authentication, workspaces, source management, signatures, destination routing, URL validation and webhook ingestion. You do not need a running API or a separate migration command. Once configured, run `pnpm test` while services are up.
+Expect thirteen tests in eleven files covering health checks, migrations, authentication, workspaces, source management, signatures, destination routing, URL validation, webhook ingestion, retries and delivery. You do not need a running API or a separate migration command. Once configured, run `pnpm test` while services are up.
 
 | Command | Scope | Services |
 | --- | --- | --- |
 | `pnpm test` | All tests once | PostgreSQL and Redis |
-| `pnpm test:unit` | API tests under src | None |
+| `pnpm test:unit` | API and worker tests under src and tests/unit | None |
 | `pnpm test:integration` | API tests under tests/integration | PostgreSQL and Redis |
 | `pnpm test:watch` | Watch API tests for changes, press q to quit | PostgreSQL and Redis for the full suite |
 
@@ -24,7 +24,7 @@ Expect ten tests in nine files covering health checks, migrations, authenticatio
 Vitest loads apps/api/.env.test automatically. The file is ignored by Git. Exported test variables take precedence. CI can supply both values directly.
 
 - TEST_DATABASE_URL points to hookdeck_test on port 5433. The Compose startup command creates this database if missing, including on an existing volume. Development continues to use hookdeck. Each integration test creates a random schema, runs migrations and removes the schema afterward.
-- TEST_REDIS_URL points to Redis logical database 1 on port 6379. Auth and workspace tests prefix keys per run and use expiration. The development default is database 0.
+- TEST_REDIS_URL points to Redis logical database 1 on port 6379. Auth and workspace tests prefix keys per run and use expiration. The worker test starts its own uniquely named BullMQ queue and a loopback HTTP server. The development default is database 0.
 
 For external services, use dedicated test URLs and grant the test role permission to create schemas in the test database. Never supply production credentials. For migration-only runs, only PostgreSQL is required.
 

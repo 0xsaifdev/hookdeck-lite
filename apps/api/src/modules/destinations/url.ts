@@ -29,13 +29,13 @@ async function resolve(host: string) {
 }
 
 // The worker must resolve again and pin a checked address when opening a socket.
-export async function validateDestination(value: string, allowHttp: boolean, resolver = resolve) {
+export async function resolveDestination(value: string, allowHttp: boolean, resolver = resolve) {
   if (!/^https?:\/\//i.test(value) || /[\s\\#]/u.test(value)) return null
   const url = URL.parse(value)
   if (!url || url.username || url.password || url.port === '0') return null
   if (url.protocol !== 'https:' && !(allowHttp && url.protocol === 'http:')) return null
   const host = url.hostname.replace(/^\[|\]$/g, '').replace(/\.$/, '')
-  if (isIP(host)) return publicAddress(host) ? url.href : null
+  if (isIP(host)) return publicAddress(host) ? { url, address: host } : null
   if (!host.includes('.') || /\.(localhost|local|internal|home\.arpa)$/.test(host)) return null
 
   let timeout: NodeJS.Timeout | undefined
@@ -44,10 +44,14 @@ export async function validateDestination(value: string, allowHttp: boolean, res
       resolver(host),
       new Promise<string[]>(resolve => { timeout = setTimeout(() => resolve([]), 2000) }),
     ])
-    return addresses.length && addresses.every(publicAddress) ? url.href : null
+    return addresses.length && addresses.every(publicAddress) ? { url, address: addresses[0]! } : null
   } catch {
     return null
   } finally {
     clearTimeout(timeout)
   }
+}
+
+export async function validateDestination(value: string, allowHttp: boolean, resolver = resolve) {
+  return (await resolveDestination(value, allowHttp, resolver))?.url.href ?? null
 }
