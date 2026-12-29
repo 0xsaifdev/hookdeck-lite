@@ -1,6 +1,6 @@
 # Destinations and routing
 
-A destination stores a receiver URL and delivery settings. One source can link to multiple destinations and several sources can share one destination within a workspace. Apply migrations through 012 before creating destinations.
+A destination stores a receiver URL and delivery settings. One source can link to multiple destinations and several sources can share one destination within a workspace. Apply migrations through 013 before creating destinations.
 
 ## API reference
 
@@ -27,6 +27,7 @@ Create requires name and url. PATCH accepts a nonempty subset of the same fields
 | url | Public HTTPS URL up to 2048 characters | Required |
 | timeout_ms | Positive 32-bit integer in milliseconds | 10000 |
 | max_attempts | Positive 32-bit integer including the initial attempt | 8 |
+| rate_limit_per_second | Integer from 1 to 10000 | 50 |
 | paused | Boolean | false |
 
 Pausing preserves routing links. Resume by setting paused to false. Deleting a source or destination removes its routing links. Deleted destinations are hidden and paused. Historical deliveries and attempts remain. [Ingestion](ingestion.md) queues PostgreSQL delivery rows even while paused. The [delivery worker](worker.md) checks pause state before claiming work. Requests already in flight may finish.
@@ -39,10 +40,10 @@ The worker resolves and checks addresses again at send time, pins the connection
 
 ### Health
 
-The last 24 hours are measured by attempt time, counting each retry separately. A 2xx response is successful. The rate is a fraction from 0 to 1. The latest failure includes status_code, error and attempted_at. With no attempts the response is:
+The [safety guide](safety.md) explains automatic cooldowns, recovery probes and the rate limit. The last 24 hours are measured by attempt time, counting each retry separately. A 2xx response is successful. The rate is a fraction from 0 to 1. The latest failure includes status_code, error and attempted_at. With no attempts the response is:
 
 ```json
-{"health":{"attempts":0,"successful":0,"success_rate":null,"last_error":null}}
+{"health":{"paused":false,"rate_limit_per_second":50,"circuit_state":"closed","consecutive_failures":0,"circuit_open_until":null,"probe_in_flight":false,"attempts":0,"successful":0,"success_rate":null,"last_error":null}}
 ```
 
 ## Local walkthrough

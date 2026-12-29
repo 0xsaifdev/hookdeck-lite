@@ -53,7 +53,7 @@ test('BullMQ retries three failures, records success and recovers interrupted wo
       .where('id', '=', event.id).executeTakeFirstOrThrow()).status
 
     expect(await due(db, 4)).toEqual([])
-    await processDelivery(db, ref, local)
+    await processDelivery(db, ref, local, async () => true)
     expect(received).toHaveLength(0)
     await db.updateTable('destinations').set({ paused: false }).where('workspace_id', '=', workspace_id).execute()
     const redis = process.env.TEST_REDIS_URL
@@ -90,7 +90,7 @@ test('BullMQ retries three failures, records success and recovers interrupted wo
         .update(body).digest('hex')
       expect(request.headers['x-hookdeck-signature']).toBe('sha256=' + mac)
     }
-    await processDelivery(db, ref, local)
+    await processDelivery(db, ref, local, async () => true)
     expect(received).toHaveLength(4)
 
     const blocked = await db.insertInto('destinations').values({ workspace_id, name: 'private', url: 'http://127.0.0.1/' })
@@ -100,13 +100,34 @@ test('BullMQ retries three failures, records success and recovers interrupted wo
       status: 'delivering', lease_until: new Date(0), lease_id: randomUUID(),
     }).returning(['workspace_id', 'id']).executeTakeFirstOrThrow()
     expect(await due(db, 4)).toEqual([second])
-    await Promise.all([processDelivery(db, second, sender(key, true)), processDelivery(db, second, sender(key, true))])
+    await Promise.all([processDelivery(db, second, sender(key, true), async () => true), processDelivery(db, second, sender(key, true), async () => true)])
     const failed = await db.selectFrom('deliveries').selectAll().where('workspace_id', '=', workspace_id)
       .where('id', '=', second.id).executeTakeFirstOrThrow()
     expect(failed).toMatchObject({ status: 'dead', attempt_count: 1, next_attempt_at: null })
     expect(failed.dead_at).toBeInstanceOf(Date)
     expect(await eventStatus()).toBe('partially_delivered')
     expect(await due(db, 4)).toEqual([])
+
+    // Shutdown must drain the active HTTP send and commit its result.
+    const finalEvent = await db.insertInto('events').values({ workspace_id, body, source_id: source.id,
+      payload_size_bytes: body.length }).returning('id').executeTakeFirstOrThrow()
+    const finalJob = await db.insertInto('deliveries').values({ workspace_id, event_id: finalEvent.id, destination_id: dest.id })
+      .returning('id').executeTakeFirstOrThrow()
+    let release!: () => void
+    const wait = new Promise<void>(resolve => { release = resolve })
+    const pending = vi.fn(async () => {
+      await wait
+      return { status: 200, error: null }
+    })
+    stop = deliveryWorker(db, redis, pending, 4, queueName)
+    await vi.waitFor(() => expect(pending).toHaveBeenCalledOnce(), { timeout: 5000 })
+    const draining = stop()
+    stop = undefined
+    release()
+    await draining
+    const final = await db.selectFrom('deliveries').select('status').where('workspace_id', '=', workspace_id)
+      .where('id', '=', finalJob.id).executeTakeFirstOrThrow()
+    expect(final.status).toBe('delivered')
   } finally {
     if (stop) await stop()
     server.close()

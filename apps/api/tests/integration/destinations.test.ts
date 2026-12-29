@@ -36,7 +36,7 @@ test('destination management, routing, health and isolation', async () => {
     const input = { name: 'Receiver', url: 'https://8.8.8.8/receive' }
     expect((await request('POST', base, input, { cookie, 'x-workspace-id': workspace_id })).statusCode).toBe(403)
     for (const changes of [{ url: 'https://127.0.0.1' }, { url: 'http://8.8.8.8' }, { timeout_ms: 0 },
-      { max_attempts: -1 }, { name: ' ' }, { workspace_id: other }]) {
+      { max_attempts: -1 }, { rate_limit_per_second: 0 }, { rate_limit_per_second: 10001 }, { name: ' ' }, { workspace_id: other }]) {
       expect((await request('POST', base, { ...input, ...changes })).statusCode).toBe(400)
     }
     const created = await request('POST', base, input)
@@ -44,7 +44,7 @@ test('destination management, routing, health and isolation', async () => {
     const dest = created.json().destination
     expect(created.json().signing_secret).toMatch(/^whout_/)
     expect(dest).not.toHaveProperty('signing_nonce')
-    expect(dest).toMatchObject({ ...input, workspace_id, timeout_ms: 10000, max_attempts: 8, paused: false })
+    expect(dest).toMatchObject({ ...input, workspace_id, timeout_ms: 10000, max_attempts: 8, paused: false, rate_limit_per_second: 50 })
     const path = base + '/' + dest.id
     expect((await request('GET', path)).json()).toEqual({ destination: dest })
     const rotated = await request('POST', path + '/rotate-secret')
@@ -54,8 +54,8 @@ test('destination management, routing, health and isolation', async () => {
     expect((await request('GET', path, undefined, foreign)).statusCode).toBe(404)
     expect((await request('DELETE', path, undefined, foreign)).statusCode).toBe(404)
     expect((await request('PATCH', path, { url: 'https://[::1]' })).statusCode).toBe(400)
-    expect((await request('PATCH', path, { paused: true, timeout_ms: 3000, max_attempts: 3 })).json().destination)
-      .toMatchObject({ paused: true, timeout_ms: 3000, max_attempts: 3, url: input.url })
+    expect((await request('PATCH', path, { paused: true, timeout_ms: 3000, rate_limit_per_second: 12, max_attempts: 3 })).json().destination)
+      .toMatchObject({ paused: true, timeout_ms: 3000, rate_limit_per_second: 12, max_attempts: 3, url: input.url })
     const source_id = (await request('POST', '/sources', { name: 'A' })).json().source.id
     const links = '/sources/' + source_id + '/destinations'
     const link = { destination_id: dest.id }
@@ -68,7 +68,7 @@ test('destination management, routing, health and isolation', async () => {
     expect((await request('DELETE', links + '/' + dest.id)).statusCode).toBe(200)
     expect((await request('POST', links, link)).statusCode).toBe(201)
     const health = path + '/health'
-    expect((await request('GET', health)).json().health).toMatchObject({ attempts: 0, success_rate: null })
+    expect((await request('GET', health)).json().health).toMatchObject({ attempts: 0, success_rate: null, circuit_state: 'closed', rate_limit_per_second: 12 })
     const event = await db.insertInto('events').values({ workspace_id, source_id, payload_size_bytes: 0 })
       .returning('id').executeTakeFirstOrThrow()
     const delivery = await db.insertInto('deliveries').values({ workspace_id, ...link, event_id: event.id })

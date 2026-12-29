@@ -2,7 +2,7 @@
 
 ## Start the processes
 
-From the repo root, follow [local setup](../README.md#local-development). Existing checkouts need `pnpm install`, `pnpm services:up` and `pnpm db:migrate` through migration 012. Keep the existing SOURCE_ENCRYPTION_KEY. Both processes read apps/api/.env and must use the same DATABASE_URL, REDIS_URL, NODE_ENV and encryption key.
+From the repo root, follow [local setup](../README.md#local-development). Existing checkouts need `pnpm install`, `pnpm services:up` and `pnpm db:migrate` through migration 013. Keep the existing SOURCE_ENCRYPTION_KEY. Both processes read apps/api/.env and must use the same DATABASE_URL, REDIS_URL, NODE_ENV and encryption key.
 
 **Starting a worker can send previously queued payloads to real destinations.** Check destination URLs and pause unwanted receivers before starting it. An unlinked destination can still have previously queued work.
 
@@ -11,7 +11,7 @@ From the repo root, follow [local setup](../README.md#local-development). Existi
 | API | `pnpm dev` | `pnpm start` |
 | Worker | `pnpm worker:dev` | `pnpm worker:start` |
 
-WORKER_CONCURRENCY defaults to 12 and accepts 2–100. The dispatcher ranks work across destinations and budgets half the concurrency per destination. This is a fairness mechanism, not a requests-per-second limit. Use a dedicated Redis database per environment. The worker uses the BullMQ queue hookdeck-deliveries.
+WORKER_CONCURRENCY defaults to 12 and accepts 2–100. The dispatcher ranks work across destinations and budgets half the concurrency per destination. The [safety controls](safety.md) separately enforce the per-destination token bucket and five-minute circuit cooldown. Use a dedicated Redis database per environment. The worker uses the BullMQ queue hookdeck-deliveries.
 
 ## Test without contacting an external receiver
 
