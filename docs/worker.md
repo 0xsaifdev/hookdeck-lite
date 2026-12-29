@@ -2,7 +2,7 @@
 
 ## Start the processes
 
-From the repo root, follow [local setup](../README.md#local-development). Existing checkouts need `pnpm install`, `pnpm services:up` and `pnpm db:migrate` through migration 013. Keep the existing SOURCE_ENCRYPTION_KEY. Both processes read apps/api/.env and must use the same DATABASE_URL, REDIS_URL, NODE_ENV and encryption key.
+From the repo root, follow [local setup](../README.md#local-development). Existing checkouts need `pnpm install`, `pnpm services:up` and `pnpm db:migrate` through migration 014. Keep the existing SOURCE_ENCRYPTION_KEY. Both processes read apps/api/.env and must use the same DATABASE_URL, REDIS_URL, NODE_ENV and encryption key.
 
 **Starting a worker can send previously queued payloads to real destinations.** Check destination URLs and pause unwanted receivers before starting it. An unlinked destination can still have previously queued work.
 
@@ -80,3 +80,9 @@ PostgreSQL holds the payload, schedule, lease and history. Every 200 ms the disp
 - Each completed attempt and its delivery state are saved together. Exhausted deliveries enter the PostgreSQL dead-letter queue as status dead. A deleted destination or expired payload ends pending delivery without making another request. Paused destinations retain work until resumed.
 - Event status reflects all destinations. Active work shows delivering, retrying or queued. Final results are delivered, dead or partially_delivered.
 - If Redis is unavailable, ingestion can still persist work. The dispatcher resumes after reconnecting. SIGTERM and SIGINT allow up to 30 seconds for shutdown. If a process stops before saving an outcome, the lease expires after the configured HTTP timeout plus 15 seconds. A new claim can repeat that logical attempt. An old lease cannot overwrite its replacement's result.
+
+## Scheduled maintenance
+
+**Check workspace retention settings and backups before starting the upgraded worker.** Cleanup runs on startup and after UTC midnight. It permanently clears event bodies and headers after retention_days (default 30), then deletes event metadata and associated delivery history after metadata_retention_days (default 90). Both ages start at receipt. Shortening a window applies to existing events. Pausing delivery does not extend retention. Active delivery leases defer metadata removal.
+
+Workers share cleanup in short database batches and retry maintenance failures after a minute. At startup and hourly the worker releases expired circuit probe leases. Health statistics use live attempt history. Recovery requires a real delivery. Maintenance sends no synthetic webhooks and preserves manual pauses.

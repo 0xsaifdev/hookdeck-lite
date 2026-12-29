@@ -46,7 +46,9 @@ async function refreshEvent(tx: Db, workspace: string, event: string) {
         when bool_or(status = 'queued') then 'queued'
         when bool_or(status = 'delivered') then 'partially_delivered'
         else 'dead' end
-      from deliveries where workspace_id = ${workspace} and event_id = ${event}
+      from deliveries d where workspace_id = ${workspace} and event_id = ${event}
+        and not exists (select 1 from deliveries newer
+          where newer.workspace_id = ${workspace} and newer.replay_of_id = d.id)
     ) where workspace_id = ${workspace} and id = ${event}
   `.execute(tx)
 }
