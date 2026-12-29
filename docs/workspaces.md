@@ -20,7 +20,7 @@ Paths below are relative to `/v1/workspaces`. IDs are UUIDs. The creator becomes
 | POST /invitations/:invitationId/accept | Invitee | 200 workspace with member role |
 | DELETE /:id/members/:userId | Owner | 200 success, member access removed immediately |
 
-Creation requires a name of 1–100 characters after trimming. Optional retention_days and metadata_retention_days default to 30 and 90. Both must be positive 32-bit integers and metadata must last at least as long as payloads. PATCH accepts any nonempty subset of these three fields. These settings are stored for future cleanup jobs.
+Creation requires a name of 1–100 characters after trimming. Optional retention_days and metadata_retention_days default to 30 and 90. Both must be positive 32-bit integers and metadata must last at least as long as payloads. PATCH accepts any nonempty subset of these three fields. The [worker](worker.md#scheduled-maintenance) enforces both settings on startup and nightly.
 
 ## Try it with two accounts
 

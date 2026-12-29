@@ -2,7 +2,7 @@
 
 Fastify API in strict TypeScript with Kysely and PostgreSQL. The API accepts webhooks and a separate BullMQ worker delivers them.
 
-See the [folder guide](docs/design-notes.md), [API routes](docs/api.md) and [current limitations](docs/limitations.md).
+See the [folder guide](docs/design-notes.md), [API routes](docs/api.md), [event operations](docs/events.md) and [current limitations](docs/limitations.md).
 
 ## Local development
 
@@ -18,7 +18,7 @@ pnpm db:migrate
 pnpm dev
 ```
 
-Before starting the worker, review existing queued deliveries and pause any destinations you do not want to contact. In a separate terminal run `pnpm worker:dev` or, after building, `pnpm worker:start`. See the [worker guide](docs/worker.md).
+Before starting the worker, check [retention settings](docs/worker.md#scheduled-maintenance). Startup cleanup permanently deletes expired data. Review existing queued deliveries and pause any destinations you do not want to contact. In a separate terminal run `pnpm worker:dev` or, after building, `pnpm worker:start`. See the [worker guide](docs/worker.md).
 
 The example credentials are for local development only. Adjust `apps/api/.env` for external services.
 

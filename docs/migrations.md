@@ -11,6 +11,7 @@ The first thirteen migrations define the PostgreSQL tables below. The API curren
 | 011 | workspace_invitations | One pending invitation per workspace and registered user |
 | 012 | destinations, deliveries | Adds a per-destination signing nonce, paired lease fields and an index for expired leases |
 | 013 | destinations | Adds per-destination rate limits, consecutive failure counts, circuit state and probe leases |
+| 014 | events, deliveries | Cleanup and history indexes, one successor per replayed delivery |
 
 ## Apply and verify
 
@@ -34,7 +35,7 @@ docker compose -f infra/compose.yml exec -T postgres psql -U hookdeck -d hookdec
   -c '\d users'
 ```
 
-Look for names from 001_create_users through 013_destination_controls and a unique index on lower(email). PostgreSQL also maintains updated_at on tables with that column.
+Look for names from 001_create_users through 014_event_operations and a unique index on lower(email). PostgreSQL also maintains updated_at on tables with that column.
 
 ## Test the migrations
 
@@ -46,7 +47,7 @@ pnpm --filter @hookdeck-lite/api test tests/integration/migrations.test.ts
 
 The test applies migrations twice, checks constraints, rolls back all migrations and reapplies them in a temporary schema.
 
-**Manual rollback drops data.** On a disposable database only, `pnpm db:rollback` reverses the last applied migration. At version 013 that removes rate limits, failure counters and active recovery state. Stop workers first. Rolling back 012 also removes signing nonces and invalidates receiver secrets. Prefer the automated rollback test above.
+**Manual rollback drops data.** On a disposable database only, `pnpm db:rollback` reverses the last applied migration. At version 014 rollback drops the three new indexes. At version 013 that removes rate limits, failure counters and active recovery state. Stop workers first. Rolling back 012 also removes signing nonces and invalidates receiver secrets. Prefer the automated rollback test above.
 
 ## When changing the schema
 

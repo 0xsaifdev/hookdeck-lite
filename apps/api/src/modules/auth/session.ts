@@ -1,3 +1,4 @@
+import { eventRoutes } from '../events/routes.ts'
 import { destinationRoutes } from '../destinations/routes.ts'
 import { sourceRoutes, type SourceConfig } from '../sources/routes.ts'
 import cookie from '@fastify/cookie'
@@ -43,6 +44,7 @@ export async function sessionRoutes(app: FastifyInstance, { db, redis, secure, s
   })
 
   app.register(authRoutes, { prefix: '/auth', service, key, secure })
+  app.register(eventRoutes, { db, current: service.current, key })
   if (sources) app.register(destinationRoutes, { encryptionKey: sources.encryptionKey, db, current: service.current, key, allowHttp: allowHttpDestinations })
   if (sources) app.register(sourceRoutes, { prefix: '/sources', db, config: sources, current: service.current, key })
   app.register(async protectedRoutes => {

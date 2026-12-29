@@ -20,7 +20,7 @@ export function workspaceRoute<Service>(app: FastifyInstance, { db, current, key
   // locked through the write so a concurrent removal cannot bypass authorization.
   return function route(method: 'GET' | 'POST' | 'PATCH' | 'DELETE', url: string,
     run: (service: Service, id: string, body: unknown, reply: FastifyReply, target: string) => Promise<unknown>,
-    allowKey = url === '/') {
+    allowKey = url === '/', allowMemberWrite = false) {
     app.route<{ Params: { id: string, target: string } }>({
       method, url, bodyLimit: 8192,
       async handler(request, reply) {
@@ -49,7 +49,7 @@ export function workspaceRoute<Service>(app: FastifyInstance, { db, current, key
             const membership = await tx.selectFrom('memberships').select('role').where('workspace_id', '=', workspace)
               .where('user_id', '=', user.id).forShare().executeTakeFirst()
             if (!membership) return missing(reply)
-            if (method !== 'GET' && membership.role !== 'owner') {
+            if (method !== 'GET' && !allowMemberWrite && membership.role !== 'owner') {
               return reply.code(403).send({ code: 'OWNER_REQUIRED', message: 'Workspace owner required.' })
             }
           }

@@ -1,3 +1,4 @@
+import { scheduleMaintenance } from './jobs/maintenance.ts'
 import { z } from 'zod'
 import { createDatabase } from '../../api/src/db.ts'
 import { sender } from './delivery/http.ts'
@@ -13,6 +14,7 @@ const config = z.object({
 const db = createDatabase(config.DATABASE_URL)
 const send = sender(Buffer.from(config.SOURCE_ENCRYPTION_KEY, 'hex'), process.env.NODE_ENV === 'development')
 const stop = deliveryWorker(db, config.REDIS_URL, send, config.WORKER_CONCURRENCY)
+const stopMaintenance = scheduleMaintenance(db)
 console.log('Delivery worker started')
 
 let closing = false
@@ -22,7 +24,7 @@ async function shutdown() {
   const deadline = setTimeout(() => process.exit(1), 30000)
   deadline.unref()
   try {
-    await stop()
+    await Promise.all([stop(), stopMaintenance()])
     await db.destroy()
   } catch {
     console.error('Unable to drain delivery worker')

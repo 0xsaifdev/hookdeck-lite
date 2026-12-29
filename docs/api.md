@@ -124,3 +124,7 @@ Send a signed POST to `/i/:sourceId` or `/ingest/:sourceId`. Both accept raw bod
 ## Safety and control
 
 Set `rate_limit_per_second` on destination creation or PATCH. GET `/v1/destinations/:id/health` reports circuit state, consecutive failures, cooldown expiry and whether a recovery probe is running. See [examples and recovery behavior](safety.md).
+
+## Event operations
+
+See [event history, replay, CSV export and analytics](events.md) for filters, response fields and runnable examples.
