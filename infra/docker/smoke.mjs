@@ -17,7 +17,6 @@ function compose(...args) {
     env: {
       ...process.env,
       HOOKDECK_ENV_FILE: keyFile,
-      HOOKDECK_API_PORT: '33200',
       HOOKDECK_WEB_PORT: '33201',
       HOOKDECK_PG_PORT: '33202',
       HOOKDECK_REDIS_PORT: '33203',

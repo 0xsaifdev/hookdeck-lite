@@ -7,7 +7,7 @@
 - `apps/worker/src/` separates queue setup, job scheduling, processors and outbound webhook delivery.
 - `apps/web/src/app/` hosts the Next.js dashboard and CSV download route. The optional catch-all page selects screens from `src/components/`. Browser tests live in `apps/web/tests/`.
 - `packages/shared/src/` holds schemas, types and constants used by multiple apps. Keep credentials and server configuration out of this package.
-- `compose.yml` runs the full stack. `infra/compose.yml` supplies the PostgreSQL and Redis definitions for both workflows. `infra/docker/Dockerfile` builds the backend and dashboard images. CI workflows belong in `.github/workflows/`.
+- `compose.yml` runs the full stack. `infra/compose.yml` supplies the PostgreSQL and Redis definitions for both workflows. `infra/docker/Dockerfile` builds the backend and dashboard images. `infra/nginx/` contains the gateway image and routing rules. CI workflows belong in `.github/workflows/`.
 
 ## Authentication
 

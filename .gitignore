@@ -13,3 +13,6 @@ coverage/
 test-results/
 playwright-report/
 next-env.d.ts
+
+# Local learning notes
+/learning/

@@ -10,7 +10,7 @@ pnpm services:up
 pnpm test
 ```
 
-Expect seventeen tests in thirteen files covering health checks, migrations, authentication, workspaces, source management, signatures, destination routing, URL validation, webhook ingestion, retries, delivery [safety controls](safety.md#verify-locally), [event browsing, replay, analytics](events.md), retention and a 50,000-row HTTP export. You do not need a running API or a separate migration command. Once configured, run `pnpm test` while services are up.
+Expect eighteen tests in thirteen files covering health checks, migrations, authentication, workspaces, source management, signatures, destination routing, URL validation, webhook ingestion, retries, delivery [safety controls](safety.md#verify-locally), [event browsing, replay, analytics](events.md), retention and a 50,000-row HTTP export. You do not need a running API or a separate migration command. Once configured, run `pnpm test` while services are up.
 
 | Command | Scope | Services |
 | --- | --- | --- |
@@ -38,4 +38,4 @@ See [dashboard browser testing](dashboard.md#browser-test) for the separate `pnp
 
 ## Docker smoke test
 
-With Node.js 22.18+ and Docker Compose available, run `node infra/docker/smoke.mjs` from the repository root. Reserve loopback ports 33200–33203. The script builds a separate Compose project with a temporary encryption key and fresh database. It verifies startup, dashboard assets, authentication through the API proxy, signed ingestion, worker processing and CSV export. It deletes a paused test destination to exercise the worker without sending outbound traffic. The temporary containers, network and database volume are removed at the end. Build layers may remain cached.
+With Node.js 22.18+ and Docker Compose available, run `node infra/docker/smoke.mjs` from the repository root. Reserve loopback ports 33201–33203. The script builds a separate Compose project with a temporary encryption key and fresh database. It verifies startup, dashboard assets, authentication through Nginx, CSRF rejection, signed ingestion, forwarding headers, size limits, worker processing and CSV export. It deletes a paused test destination to exercise the worker without sending outbound traffic. The temporary containers, network and database volume are removed at the end. Build layers may remain cached.

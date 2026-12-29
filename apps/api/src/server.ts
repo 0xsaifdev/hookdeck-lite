@@ -5,6 +5,7 @@ import { buildApp } from './app.ts'
 import { createDatabase } from './db.ts'
 
 const config = z.object({
+  TRUST_PROXY: z.enum(['true', 'false']).default('false'),
   HOST: z.enum(['127.0.0.1', '0.0.0.0']).default('127.0.0.1'),
   PORT: z.coerce.number().int().min(1).max(65535).default(3000),
   DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
@@ -30,7 +31,7 @@ const app = buildApp(async () => {
     encryptionKey: Buffer.from(config.SOURCE_ENCRYPTION_KEY, 'hex'),
     ingestBaseUrl: config.INGEST_BASE_URL ?? 'http://127.0.0.1:' + config.PORT,
   },
-})
+}, config.TRUST_PROXY === 'true')
 
 redis.on('error', err => app.log.warn({ err }, 'Redis connection failed'))
 app.addHook('onClose', async () => {
