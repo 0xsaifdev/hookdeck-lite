@@ -1,0 +1,79 @@
+name: hookdeck-lite
+
+x-backend: &backend
+  image: ${COMPOSE_PROJECT_NAME}-backend
+  pull_policy: never
+  init: true
+
+x-local: &local
+  DATABASE_URL: &database postgresql://hookdeck:local_dev@postgres:5432/hookdeck
+  REDIS_URL: redis://redis:6379
+  NODE_ENV: development
+
+x-dependencies: &dependencies
+  migrate:
+    condition: service_completed_successfully
+  redis:
+    condition: service_healthy
+
+services:
+  postgres:
+    extends: {file: infra/compose.yml, service: postgres}
+  redis:
+    extends: {file: infra/compose.yml, service: redis}
+
+  migrate:
+    <<: *backend
+    build:
+      context: .
+      dockerfile: infra/docker/Dockerfile
+      target: backend
+    environment:
+      DATABASE_URL: *database
+    command: ["node", "apps/api/dist/db/migrate.js", "up"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api:
+    <<: *backend
+    env_file: ${HOOKDECK_ENV_FILE:-apps/api/.env}
+    environment:
+      <<: *local
+      HOST: 0.0.0.0
+      PORT: 3000
+      INGEST_BASE_URL: http://127.0.0.1:${HOOKDECK_API_PORT:-3000}
+    depends_on: *dependencies
+    ports: ["127.0.0.1:${HOOKDECK_API_PORT:-3000}:3000"]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/readyz').then(r => process.exit(r.ok ? 0 : 1))"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+
+  worker:
+    <<: *backend
+    env_file: ${HOOKDECK_ENV_FILE:-apps/api/.env}
+    environment: *local
+    command: ["node", "apps/worker/dist/worker/src/main.js"]
+    depends_on: *dependencies
+    stop_grace_period: 35s
+
+  dashboard:
+    build:
+      context: .
+      dockerfile: infra/docker/Dockerfile
+      target: dashboard
+    init: true
+    depends_on:
+      api:
+        condition: service_healthy
+    ports: ["127.0.0.1:${HOOKDECK_WEB_PORT:-3001}:3001"]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3001/login').then(r => process.exit(r.ok ? 0 : 1))"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+
+volumes:
+  pgdata:

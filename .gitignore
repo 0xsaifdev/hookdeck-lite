@@ -8,3 +8,8 @@ coverage/
 *.log
 *.tsbuildinfo
 .pnpm-store/
+
+.next/
+test-results/
+playwright-report/
+next-env.d.ts

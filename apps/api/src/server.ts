@@ -5,6 +5,7 @@ import { buildApp } from './app.ts'
 import { createDatabase } from './db.ts'
 
 const config = z.object({
+  HOST: z.enum(['127.0.0.1', '0.0.0.0']).default('127.0.0.1'),
   PORT: z.coerce.number().int().min(1).max(65535).default(3000),
   DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
   REDIS_URL: z.url({ protocol: /^rediss?$/ }),
@@ -38,7 +39,7 @@ app.addHook('onClose', async () => {
 })
 
 try {
-  await app.listen({ port: config.PORT, host: '127.0.0.1' })
+  await app.listen({ port: config.PORT, host: config.HOST })
   for (const signal of ['SIGINT', 'SIGTERM']) {
     process.once(signal, () => void app.close())
   }

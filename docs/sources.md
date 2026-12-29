@@ -23,7 +23,7 @@ Send X-Workspace-Id with the workspace UUID on every request. Include X-CSRF-Pro
 | POST /v1/sources/:id/rotate-secret | Owner | 200 source and new signing_secret. Send no body |
 | DELETE /v1/sources/:id | Owner | 200 success. Disables and hides the source while preserving events |
 
-Sessions use the login cookie. For the two collection routes, an existing workspace API key can instead be sent as `Authorization: Bearer <key>`. The stored key_hash must be the lowercase hex SHA-256 digest of the token. Expired, revoked or mismatched keys return 401. An Authorization header takes precedence over the cookie. API key provisioning is pending.
+Sessions use the login cookie. For the two collection routes, an existing workspace API key can instead be sent as `Authorization: Bearer <key>`. The stored key_hash must be the lowercase hex SHA-256 digest of the token. Expired, revoked or mismatched keys return 401. An Authorization header takes precedence over the cookie. Owners can [manage API keys](workspaces.md#api-keys) in Settings.
 
 Only creation and rotation return the signing secret. Save it immediately in a secret manager. PostgreSQL stores authenticated ciphertext bound to the workspace and source. The previous secret remains valid for 24 hours, until previous_secret_expires_at. Another rotation during that interval returns 409 ROTATION_PENDING. If a secret is compromised, disable the source immediately.
 

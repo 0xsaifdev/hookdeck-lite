@@ -4,7 +4,7 @@ A destination stores a receiver URL and delivery settings. One source can link t
 
 ## API reference
 
-Send `X-Workspace-Id` on every request and `X-CSRF-Protection: 1` on writes, including bearer requests. Use a session cookie unless the route also supports a workspace API key. As with [sources](sources.md), a Bearer header takes precedence over the cookie. API key issuance is pending.
+Send `X-Workspace-Id` on every request and `X-CSRF-Protection: 1` on writes, including bearer requests. Use a session cookie unless the route also supports a workspace API key. As with [sources](sources.md), a Bearer header takes precedence over the cookie. Owners can [manage API keys](workspaces.md#api-keys) in Settings.
 
 | Method and path | Permission | Success |
 | --- | --- | --- |

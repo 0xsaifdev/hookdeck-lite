@@ -1,3 +1,4 @@
+import { createHash, randomBytes } from 'node:crypto'
 import type { FastifyInstance, FastifyReply } from 'fastify'
 import type { Kysely, Selectable } from 'kysely'
 import { z } from 'zod'
@@ -47,6 +48,7 @@ export async function workspaceRoutes(app: FastifyInstance, { db }: { db: Kysely
   // Serialize settings and membership changes on the workspace row. Check the
   // current role inside the transaction before reading member data or writing.
   type Context = {
+    userId: string
     tx: Kysely<Database>
     id: string
     body: unknown
@@ -68,7 +70,7 @@ export async function workspaceRoutes(app: FastifyInstance, { db }: { db: Kysely
           if (access === 'owner' && workspace.role !== 'owner') {
             return reply.code(403).send({ code: 'OWNER_REQUIRED', message: 'Workspace owner required.' })
           }
-          return run({ tx, id, body: request.body, target, reply, workspace })
+          return run({ userId: request.userId, tx, id, body: request.body, target, reply, workspace })
         })
       },
     })
@@ -122,5 +124,29 @@ export async function workspaceRoutes(app: FastifyInstance, { db }: { db: Kysely
       .where('id', '=', target).executeTakeFirst()
     if (!result.numDeletedRows) return missing(reply)
     return { success: true }
+  })
+
+  const keyFields = ['id', 'name', 'key_prefix', 'created_at', 'last_used_at', 'expires_at'] as const
+  scoped('GET', '/:id/keys', 'owner', async ({ tx, id }) => ({
+    keys: await tx.selectFrom('api_keys').select(keyFields).where('workspace_id', '=', id)
+      .where('revoked_at', 'is', null).orderBy('created_at', 'desc').execute(),
+  }))
+
+  scoped('POST', '/:id/keys', 'owner', async ({ tx, id, body, reply, userId }) => {
+    const input = settings.pick({ name: true }).safeParse(body)
+    if (!input.success) return invalid(reply)
+    const token = 'hdl_' + randomBytes(32).toString('base64url')
+    const key = await tx.insertInto('api_keys').values({
+      workspace_id: id, name: input.data.name, created_by: userId,
+      key_prefix: token.slice(0, 10), key_hash: createHash('sha256').update(token).digest('hex'),
+    }).returning(keyFields).executeTakeFirstOrThrow()
+    reply.code(201)
+    return { key, token }
+  })
+
+  scoped('DELETE', '/:id/keys/:target', 'owner', async ({ tx, id, target, reply }) => {
+    const result = await tx.updateTable('api_keys').set({ revoked_at: new Date() })
+      .where('workspace_id', '=', id).where('id', '=', target).where('revoked_at', 'is', null).executeTakeFirst()
+    return result.numUpdatedRows ? { success: true } : missing(reply)
   })
 }

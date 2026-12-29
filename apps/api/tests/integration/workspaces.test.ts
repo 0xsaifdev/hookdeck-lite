@@ -70,6 +70,20 @@ test('workspace ownership, invitations and cross-tenant isolation', async () => 
     expect((await member.request('GET', path + '/members')).json().members).toHaveLength(2)
     expect((await member.request('PATCH', path, { name: 'X' })).statusCode).toBe(403)
     expect((await member.request('POST', invites, { user_id: outsider.id })).statusCode).toBe(403)
+    const keys = path + '/keys'
+    expect((await member.request('GET', keys)).statusCode).toBe(403)
+    expect((await member.request('POST', keys, { name: 'Example' })).statusCode).toBe(403)
+    const { key, token } = (await owner.request('POST', keys, { name: 'Automation' })).json()
+    const listed = (await owner.request('GET', keys)).json()
+    expect(listed).toEqual({ keys: [key] })
+    expect(key).not.toHaveProperty('key_hash')
+    const access = () => app.inject({ method: 'GET', url: '/v1/events',
+      headers: { authorization: 'Bearer ' + token, 'x-workspace-id': workspace.id } })
+    expect((await access()).statusCode).toBe(200)
+    expect((await outsider.request('DELETE', '/' + other.id + '/keys/' + key.id)).statusCode).toBe(404)
+    expect((await member.request('DELETE', keys + '/' + key.id)).statusCode).toBe(403)
+    expect((await owner.request('DELETE', keys + '/' + key.id)).statusCode).toBe(200)
+    expect((await access()).statusCode).toBe(401)
     const members = path + '/members/'
     expect((await member.request('DELETE', members + owner.id)).statusCode).toBe(403)
     expect((await owner.request('DELETE', members + owner.id)).statusCode).toBe(404)
