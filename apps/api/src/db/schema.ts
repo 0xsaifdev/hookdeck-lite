@@ -59,6 +59,12 @@ export interface SourcesTable {
 
 export interface DestinationsTable {
   signing_nonce: Generated<string>
+  rate_limit_per_second: Generated<number>
+  consecutive_failures: Generated<number>
+  circuit_epoch: Generated<string>
+  circuit_open_until: Date | null
+  probe_lease_id: string | null
+  probe_until: Date | null
   id: Generated<string>
   workspace_id: string
   name: string

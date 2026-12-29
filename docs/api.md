@@ -120,3 +120,7 @@ Use the [destination API guide](destinations.md) to manage receivers under `/v1/
 ## Webhook ingestion
 
 Send a signed POST to `/i/:sourceId` or `/ingest/:sourceId`. Both accept raw bodies up to 1 MiB and return 202 after storage. See [signing examples, retries and error codes](ingestion.md).
+
+## Safety and control
+
+Set `rate_limit_per_second` on destination creation or PATCH. GET `/v1/destinations/:id/health` reports circuit state, consecutive failures, cooldown expiry and whether a recovery probe is running. See [examples and recovery behavior](safety.md).

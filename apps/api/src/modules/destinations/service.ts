@@ -1,8 +1,16 @@
 import { sql, type Kysely } from 'kysely'
 import type { Database } from '../../db/schema.ts'
 
-type Settings = { name: string, url: string, timeout_ms?: number, max_attempts?: number, paused?: boolean }
-const fields = ['id', 'workspace_id', 'name', 'url', 'timeout_ms', 'max_attempts', 'paused', 'created_at', 'updated_at'] as const
+type Settings = { name: string, url: string, timeout_ms?: number, max_attempts?: number, rate_limit_per_second?: number, paused?: boolean }
+const controls = [
+  'paused', 'rate_limit_per_second', 'consecutive_failures', 'circuit_open_until',
+  sql<'closed' | 'open' | 'half_open'>`case
+    when circuit_open_until is null then 'closed'
+    when circuit_open_until > now() then 'open'
+    else 'half_open' end`.as('circuit_state'),
+  sql<boolean>`coalesce(probe_until > now(), false)`.as('probe_in_flight'),
+] as const
+const fields = ['id', 'workspace_id', 'name', 'url', 'timeout_ms', 'max_attempts', 'created_at', 'updated_at', ...controls] as const
 
 export function destinationService(db: Kysely<Database>, workspace_id: string) {
   const active = () => db.selectFrom('destinations').where('workspace_id', '=', workspace_id)
@@ -49,7 +57,8 @@ export function destinationService(db: Kysely<Database>, workspace_id: string) {
         .returning('destination_id').executeTakeFirst()
     },
     async health(id: string) {
-      if (!await get(id)) return
+      const control = await active().where('id', '=', id).select(controls).executeTakeFirst()
+      if (!control) return
       const attempts = db.selectFrom('delivery_attempts as a')
         .innerJoin('deliveries as d', 'd.id', 'a.delivery_id')
         .where('a.workspace_id', '=', workspace_id).where('d.workspace_id', '=', workspace_id)
@@ -63,7 +72,7 @@ export function destinationService(db: Kysely<Database>, workspace_id: string) {
         eb('a.status_code', 'is', null), eb('a.status_code', '<', 200), eb('a.status_code', '>=', 300),
       ])).select(['a.status_code', 'a.error', 'a.attempted_at'])
         .orderBy('a.attempted_at', 'desc').orderBy('a.id', 'desc').executeTakeFirst()
-      return { ...stats, success_rate: stats.attempts ? stats.successful / stats.attempts : null, last_error: last ?? null }
+      return { ...control, ...stats, success_rate: stats.attempts ? stats.successful / stats.attempts : null, last_error: last ?? null }
     },
   }
 }

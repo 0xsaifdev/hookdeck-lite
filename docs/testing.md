@@ -10,7 +10,7 @@ pnpm services:up
 pnpm test
 ```
 
-Expect thirteen tests in eleven files covering health checks, migrations, authentication, workspaces, source management, signatures, destination routing, URL validation, webhook ingestion, retries and delivery. You do not need a running API or a separate migration command. Once configured, run `pnpm test` while services are up.
+Expect sixteen tests in twelve files covering health checks, migrations, authentication, workspaces, source management, signatures, destination routing, URL validation, webhook ingestion, retries, delivery and [safety controls](safety.md#verify-locally). You do not need a running API or a separate migration command. Once configured, run `pnpm test` while services are up.
 
 | Command | Scope | Services |
 | --- | --- | --- |

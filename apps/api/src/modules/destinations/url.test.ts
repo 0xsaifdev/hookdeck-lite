@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { validateDestination } from './url.ts'
+import { resolveDestination, validateDestination } from './url.ts'
 
 test('destination URLs exclude special-use networks and malformed or unsafe addresses', async () => {
   for (const host of ['localhost', '127.0.0.1', '2130706433', '0x7f000001', '127.1', '0.0.0.0',
@@ -22,4 +22,12 @@ test('all DNS results must be public and resolution failures fail closed', async
   expect(await validateDestination(url, false, async () => [])).toBeNull()
   expect(await validateDestination(url, false, async () => { throw new Error('DNS') })).toBeNull()
   expect(await validateDestination(url, false, async () => ['8.8.8.8', '2606:4700:4700::1111'])).toBe(url)
+})
+
+test('a public URL that rebinds to loopback is blocked on the next resolution', async () => {
+  const host = 'https://receiver.example.org/events'
+  const answers = ['8.8.8.8', '127.0.0.1']
+  const resolve = async () => [answers.shift()!]
+  expect(await validateDestination(host, false, resolve)).toBe(host)
+  expect(await resolveDestination(host, false, resolve)).toBeNull()
 })

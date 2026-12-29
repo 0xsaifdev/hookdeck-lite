@@ -29,6 +29,7 @@ Run `pnpm typecheck`, `pnpm test` and `pnpm build` from the repository root. Use
 
 ## Developer guides
 
+- [Safety and control](docs/safety.md) covers circuit breakers, rate limits, recovery and verification.
 - [Workspace management](docs/workspaces.md) covers owner settings, invitations, member removal and isolation tests.
 - [Webhook sources](docs/sources.md) covers signing keys, source access, rotation and soft deletion.
 - [Webhook ingestion](docs/ingestion.md) covers request signing, duplicate detection, the local sender and storage checks.

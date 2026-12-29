@@ -10,6 +10,7 @@ const create = z.strictObject({
   url: z.string().trim().max(2048),
   timeout_ms: z.int32().positive().optional(),
   max_attempts: z.int32().positive().optional(),
+  rate_limit_per_second: z.int().min(1).max(10000).optional(),
   paused: z.boolean().optional(),
 })
 const update = create.partial().refine(input => Object.keys(input).length > 0)
