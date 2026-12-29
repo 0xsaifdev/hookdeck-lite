@@ -42,9 +42,9 @@ services:
       <<: *local
       HOST: 0.0.0.0
       PORT: 3000
-      INGEST_BASE_URL: http://127.0.0.1:${HOOKDECK_API_PORT:-3000}
+      TRUST_PROXY: "true"
+      INGEST_BASE_URL: http://127.0.0.1:${HOOKDECK_WEB_PORT:-3001}
     depends_on: *dependencies
-    ports: ["127.0.0.1:${HOOKDECK_API_PORT:-3000}:3000"]
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/readyz').then(r => process.exit(r.ok ? 0 : 1))"]
       interval: 5s
@@ -68,9 +68,24 @@ services:
     depends_on:
       api:
         condition: service_healthy
-    ports: ["127.0.0.1:${HOOKDECK_WEB_PORT:-3001}:3001"]
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3001/login').then(r => process.exit(r.ok ? 0 : 1))"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+
+  nginx:
+    build: ./infra/nginx
+    ports: ["127.0.0.1:${HOOKDECK_WEB_PORT:-3001}:8080"]
+    read_only: true
+    tmpfs: ["/tmp"]
+    depends_on:
+      api:
+        condition: service_healthy
+      dashboard:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/readyz && wget -qO /dev/null http://127.0.0.1:8080/login"]
       interval: 5s
       timeout: 4s
       retries: 12

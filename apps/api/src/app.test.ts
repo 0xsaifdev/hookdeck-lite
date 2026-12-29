@@ -19,3 +19,19 @@ test('readiness follows dependency availability while liveness stays up', async 
     await app.close()
   }
 })
+
+test('only the proxied API uses the nearest forwarded client for rate limiting', async () => {
+  for (const proxied of [false, true]) {
+    const app = buildApp(async () => {}, false, undefined, proxied)
+    app.get('/client', async request => ({ ip: request.ip }))
+    try {
+      const response = await app.inject({
+        url: '/client', remoteAddress: '127.0.0.1',
+        headers: { 'x-forwarded-for': '192.0.2.2, 192.0.2.1' },
+      })
+      expect(response.json().ip).toBe(proxied ? '192.0.2.1' : '127.0.0.1')
+    } finally {
+      await app.close()
+    }
+  }
+})

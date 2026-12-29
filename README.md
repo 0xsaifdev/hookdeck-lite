@@ -19,7 +19,7 @@ Stop any host API, dashboard and worker processes first. The default stack share
 docker compose up --build
 ```
 
-Open [the dashboard](http://127.0.0.1:3001/signup) and check [API readiness](http://127.0.0.1:3000/readyz). Migrations run automatically. Press Ctrl+C to stop or use `docker compose down`. See the [Docker guide](docs/docker.md) for verification and troubleshooting.
+Open [the dashboard](http://127.0.0.1:3001/signup) and check [API readiness](http://127.0.0.1:3001/readyz). Nginx serves all Docker HTTP traffic on port 3001. **Upgrading from the previous Compose stack?** Update API clients and webhook senders from port 3000 to 3001. Source IDs and secrets stay the same. Migrations run automatically. Press Ctrl+C to stop or use `docker compose down`. See the [Docker guide](docs/docker.md) for verification and troubleshooting.
 
 ## Local development
 

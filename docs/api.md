@@ -1,6 +1,6 @@
 # API
 
-The local API listens on `http://127.0.0.1:3000`.
+Host development uses `http://127.0.0.1:3000`. In the full Docker stack, use `http://127.0.0.1:3001` through Nginx. Set the base variable below for your workflow.
 
 | Method | Path | Behavior |
 | --- | --- | --- |
@@ -35,7 +35,7 @@ Complete [database setup](migrations.md#apply-and-verify) first. Check that apps
 ### 1. Check readiness and prepare a test account
 
 ```bash
-base=http://127.0.0.1:3000
+base=http://127.0.0.1:3000  # Use port 3001 with Docker Compose
 curl -sS -i "$base/readyz"
 jar=$(mktemp)
 email="dev-$(date +%s)-$$@example.org"

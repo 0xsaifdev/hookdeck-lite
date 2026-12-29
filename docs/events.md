@@ -5,7 +5,7 @@ Run `pnpm db:migrate` through 014 and start the API. Review [worker retention](w
 Use the [login cookie jar](api.md) and set `id` to the workspace UUID. Owners and members can read and replay. An existing workspace API key also works with `-H "Authorization: Bearer $token"` in place of `-b "$jar"`. Keep the workspace header and CSRF header for writes.
 
 ```bash
-base=http://127.0.0.1:3000/v1
+base=http://127.0.0.1:3000/v1  # Use port 3001 with Docker Compose
 scope=(-b "$jar" -H "X-Workspace-Id: $id")
 write=("${scope[@]}" -H 'X-CSRF-Protection: 1' -H 'Content-Type: application/json')
 curl -fsS "${scope[@]}" "$base/events?limit=25&sort=desc" | jq
