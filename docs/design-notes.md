@@ -5,9 +5,9 @@
 - `apps/api/src/db.ts` creates the Kysely connection using types from `apps/api/src/db/schema.ts`. Add versioned schema changes in `apps/api/src/db/migrations/`.
 - `apps/api/src/modules/` groups routes, business logic and queries by feature. Keep unit tests beside the code and database tests in `apps/api/tests/integration/`.
 - `apps/worker/src/` separates queue setup, job scheduling, processors and outbound webhook delivery.
-- `apps/web/src/app/` groups public authentication pages and dashboard pages using Next.js route groups. The event detail route uses `events/[id]`.
+- `apps/web/src/app/` hosts the Next.js dashboard and CSV download route. The optional catch-all page selects screens from `src/components/`. Browser tests live in `apps/web/tests/`.
 - `packages/shared/src/` holds schemas, types and constants used by multiple apps. Keep credentials and server configuration out of this package.
-- `infra/` holds local Compose configuration and future Dockerfiles and Nginx configuration. CI workflows belong in `.github/workflows/`.
+- `compose.yml` runs the full stack. `infra/compose.yml` supplies the PostgreSQL and Redis definitions for both workflows. `infra/docker/Dockerfile` builds the backend and dashboard images. CI workflows belong in `.github/workflows/`.
 
 ## Authentication
 

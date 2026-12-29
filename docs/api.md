@@ -128,3 +128,5 @@ Set `rate_limit_per_second` on destination creation or PATCH. GET `/v1/destinati
 ## Event operations
 
 See [event history, replay, CSV export and analytics](events.md) for filters, response fields and runnable examples.
+
+See [workspace API keys](workspaces.md#api-keys) for owner-only key creation, listing and revocation.

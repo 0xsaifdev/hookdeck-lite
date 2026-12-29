@@ -75,3 +75,15 @@ Follow the [test setup](testing.md) once, then run the [workspaces test](../apps
 ```sh
 pnpm --filter @hookdeck-lite/api test tests/integration/workspaces.test.ts
 ```
+
+## API keys
+
+Use an owner session. As with other workspace writes, send X-CSRF-Protection with value 1.
+
+| Request | Result |
+| --- | --- |
+| GET /v1/workspaces/:id/keys | Non-revoked key metadata, including prefix, last use and expiration |
+| POST /v1/workspaces/:id/keys | Send `{"name":"Automation"}` to receive 201 with key metadata and a one-time token |
+| DELETE /v1/workspaces/:id/keys/:target | Revoke the key by UUID |
+
+Save the token in a secret manager. Only its SHA-256 digest and display prefix are stored. New keys have no automatic expiry. They allow workspace event access, replay, analytics and supported source and destination operations. To rotate, issue a replacement, update clients and revoke the old key. Members receive 403 and other workspaces receive 404.

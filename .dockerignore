@@ -1,0 +1,13 @@
+**
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!packages/shared/package.json
+!apps/*/package.json
+!apps/*/tsconfig*.json
+!apps/*/src/**
+!apps/web/public/**
+!apps/web/next.config.mjs
+**/.env*
+**/node_modules
+**/*.tsbuildinfo

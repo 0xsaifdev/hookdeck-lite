@@ -33,3 +33,9 @@ For external services, use dedicated test URLs and grant the test role permissio
 - **Missing or invalid variable** — check apps/api/.env.test against [the example](../apps/api/.env.test.example). Restart watch mode after changing values. Check for shell overrides if the file looks correct.
 - **Cannot connect** — run `pnpm services:up` and check `docker compose -f infra/compose.yml ps`. Starting containers with plain Docker Compose bypasses the test database creation step.
 - **Permission denied for database** — check that the test role can create schemas. Tests fail when a required service is unavailable. Use `pnpm test:unit` for offline work.
+
+See [dashboard browser testing](dashboard.md#browser-test) for the separate `pnpm test:e2e` workflow.
+
+## Docker smoke test
+
+With Node.js 22.18+ and Docker Compose available, run `node infra/docker/smoke.mjs` from the repository root. Reserve loopback ports 33200–33203. The script builds a separate Compose project with a temporary encryption key and fresh database. It verifies startup, dashboard assets, authentication through the API proxy, signed ingestion, worker processing and CSV export. It deletes a paused test destination to exercise the worker without sending outbound traffic. The temporary containers, network and database volume are removed at the end. Build layers may remain cached.

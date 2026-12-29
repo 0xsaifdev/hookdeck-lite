@@ -20,6 +20,9 @@
     "services:down": "docker compose -f infra/compose.yml down",
     "test:unit": "pnpm --filter @hookdeck-lite/api test:unit",
     "test:integration": "pnpm --filter @hookdeck-lite/api test:integration",
-    "test:watch": "pnpm --filter @hookdeck-lite/api test:watch"
+    "test:watch": "pnpm --filter @hookdeck-lite/api test:watch",
+    "web:dev": "pnpm --filter @hookdeck-lite/web dev",
+    "web:start": "pnpm --filter @hookdeck-lite/web start",
+    "test:e2e": "pnpm --filter @hookdeck-lite/web test:e2e"
   }
 }
